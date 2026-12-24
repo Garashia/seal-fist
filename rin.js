@@ -274,7 +274,7 @@ function leg(hip,knee,ankle,foot,front){
   })
 }
 
-function arm(shoulder,elbow,hand,front){
+function arm(shoulder,elbow,hand,front,palm=false){
   const [x,y]=shoulder,[u,v]=elbow,[a,b]=hand
   pose(x,y,-atan2(u-x,v-y),()=>{
     O(s1,-5,0,-4,-4,0,-6,4,-4,5,0,4,11,3,18,-3,18,-5,9)
@@ -299,6 +299,22 @@ function arm(shoulder,elbow,hand,front){
     L(g1,14,-3,15,3)
     L(g3,14,-3,14,-1)
   },hypot(a-u,b-v)/18,1)
+  if(palm){
+    // The open left hand catches the right fist in the closing salute.
+    pose(a,b,-.09,()=>{
+      O(s2,-5,-6,-5,-14,-4,-16,-2,-15,0,-17,2,-16,3,-14,5,-13,5,-5,3,-1,-4,1)
+      P(s4,-4,-13,-4,-15,-3,-14,-2,-8,-3,-7)
+      L(s5,0,-15,0,-10)
+      L(s1,2,-13,2,-8)
+      L(s4,3,-12,4,-11,4,-6)
+      O(n1,-5,-8,-1,-7,5,-8,5,-3,3,2,-4,3,-6,0)
+      P(n3,-3,-6,4,-7,3,-2,0,-1,-3,-3)
+      L(b3,1,-6,4,-7,4,-4)
+      L(g2,-1,0,3,-1)
+      dot(g4,3,-2)
+    })
+    return
+  }
   pose(a,b,angle,()=>{
     O(n1,-4,-4,0,-6,4,-5,6,-3,6,2,4,5,-1,5,-4,3)
     P(n3,-3,-3,1,-5,4,-4,3,-2,0,-2,-1,0,-3,0)
@@ -369,6 +385,71 @@ const winner=[
   [1,[0,-55,-.02,-.085,15,-30,16,-6,0,-1,-29,-15,-6,0,
     23,-71,16,-83,-5,-66,12,-75]]
 ]
+// Shift the rear hip first, step into the strike, then draw the feet together.
+// The knuckles reach (+38,-37.5) in world units at 40% of the animation.
+const salute=[
+  [0,ready],
+  [.10,[-4,-49,.025,.025,22,-30,20,-6,0,-5,-24,-24,-6,0,
+    21,-64,25,-81, -12,-60,5,-68]],
+  [.22,[-10,-42,-.12,-.09,16,-26,19,-7,.02,-8,-19,-24,-6,0,
+    8,-54,17,-69, -8,-59,7,-71]],
+  [.30,[-6,-41,.065,-.10,19,-27,24,-13,-.16,-6,-17,-24,-6,0,
+    12,-54,24,-68, -9,-54,6,-64]],
+  [.35,[5,-42,.29,-.025,32,-27,35,-6,0,-7,-21,-24,-7,.1,
+    34,-63,47,-74, -3,-55,12,-59]],
+  [.40,[14,-45,.47,.01,38,-28,35,-6,0,-8,-25,-24,-9,.29,
+    52,-71,70,-74, 5,-58,22,-54]],
+  [.46,[14,-45,.47,-.055,38,-28,35,-6,0,-8,-25,-24,-9,.29,
+    52,-71,70,-74, 3,-59,20,-54]],
+  [.51,[12,-44,.39,-.08,37,-27,35,-6,0,-9,-24,-24,-8,.2,
+    44,-66,60,-74, 0,-57,17,-53]],
+  [.59,[5,-47,.12,.02,30,-29,35,-6,0,-8,-24,-24,-6,0,
+    29,-63,39,-78, -10,-59,7,-58]],
+  [.65,[1,-52,-.03,.04,22,-33,19,-11,-.12,-6,-26,-24,-7,.12,
+    21,-68,33,-78, -9,-64,7,-72]],
+  [.676,[0,-54,-.025,.035,16,-30,11,-6,0,-5,-28,-22,-8,.18,
+    20,-68,28,-76, -3,-65,14,-77]],
+  [.706,[0,-55,-.025,0,14,-31,11,-6,0,-1,-30,-10,-6,0,
+    19,-68,25,-76, 2,-69,18,-80]],
+  [.735,[0,-55,-.025,.055,14,-31,11,-6,0,-1,-30,-10,-6,0,
+    19,-68,25,-76, 2,-69,18,-80]],
+  [.81,[-4,-53,.25,.38,12,-30,11,-6,0,0,-29,-10,-6,0,
+    24,-63,30,-71, 9,-65,24,-75]],
+  [.845,[-4,-53,.25,.38,12,-30,11,-6,0,0,-29,-10,-6,0,
+    24,-63,30,-71, 9,-65,24,-75]],
+  [.94,[0,-55,-.035,-.05,14,-31,11,-6,0,-1,-30,-10,-6,0,
+    19,-68,25,-76, 2,-69,18,-80]],
+  [1,[0,-55,-.025,-.015,14,-31,11,-6,0,-1,-30,-10,-6,0,
+    19,-68,25,-76, 2,-69,18,-80]]
+]
+// The parent scene supplies the ballistic displacement from .22 to .78.
+// Keep the supporting foot on the floor during the crouch and landing.
+const crescent=[
+  [0,ready],
+  [.14,[-4,-39,.28,.10,22,-25,20,-6,0,3,-17,-19,-8,.23,
+    20,-50,32,-65, -13,-53,-26,-44]],
+  [.22,[1,-52,.18,-.07,22,-30,18,-6,0,14,-34,-7,-22,.63,
+    28,-68,30,-86, -12,-66,-27,-61]],
+  [.31,[2,-55,-.09,-.10,13,-31,-2,-15,.66,23,-67,9,-49,.46,
+    20,-70,17,-88, -25,-75,-32,-60]],
+  [.39,[5,-56,-.30,-.04,9,-31,-13,-23,.95,20,-74,32,-55,.16,
+    18,-76,24,-92, -30,-74,-43,-64]],
+  [.46,[5,-56,-.51,.04,6,-31,-16,-25,1.04,22,-68,45,-77,-.75,
+    13,-81,20,-96, -34,-69,-49,-58]],
+  [.50,[5,-56,-.55,.07,6,-31,-16,-25,1.04,21,-72,41,-89,-1,
+    11,-81,18,-97, -34,-68,-49,-57]],
+  [.54,[5,-56,-.55,.065,6,-31,-16,-25,1.04,21,-72,41,-89,-1,
+    11,-81,18,-97, -34,-68,-49,-57]],
+  [.61,[4,-55,-.32,.02,11,-30,-9,-18,.80,19,-71,29,-51,.06,
+    16,-74,23,-90, -30,-72,-34,-56]],
+  [.70,[1,-52,.02,.045,19,-30,10,-10,.33,17,-45,1,-28,.65,
+    22,-67,24,-84, -18,-65,-5,-56]],
+  [.78,[1,-50,.16,.06,24,-31,20,-6,0,3,-24,-17,-12,.53,
+    26,-63,31,-80, -11,-62,2,-54]],
+  [.85,[0,-39,.31,.15,26,-26,20,-6,0,-1,-16,-22,-8,.19,
+    25,-50,35,-65, -9,-51,7,-46]],
+  [1,ready]
+]
 function tween(frames,p){
   let i=1
   while(i<frames.length-1 && frames[i][0]<p)i++
@@ -403,7 +484,7 @@ function run(walk){
   return [0,-51+3.2*weight,.28+.04*weight,-.05,
     ...tween(stride,k),...tween(stride,l),...far,...tween(swing,l)]
 }
-const actions={punch,kick,hurt,ko:knocked,win:winner}
+const actions={punch,kick,hurt,ko:knocked,win:winner,salute,crescent}
 let surface,context,image
 export function drawRin(c,{x,y,t=0,face=1,action='idle',p=0,walk=0,scale=1}){
   if(!surface){
@@ -416,21 +497,25 @@ export function drawRin(c,{x,y,t=0,face=1,action='idle',p=0,walk=0,scale=1}){
   const running=action==='run'
   const [hx,hip,lean,tilt,kx,ky,ax,ay,af,ux,uy,vx,vy,vf,fx,fy,fa,fb,nx,ny,na,nb]=
     running?run(walk):actions[action]?tween(actions[action],p):ready
-  const breath=action==='idle'?sin(t*4)*1.25:0
+  const greeting=action==='salute'
+  const breath=action==='idle'?sin(t*4)*1.25:greeting?sin(t*3.35)*1.1*ease(.90,1,p):0
   const y0=hip+breath
   const cs=cos(lean),sn=sin(lean)
   const neckX=hx+sn*35,neckY=y0-cs*35
-  const wind=running?1:action==='kick'||action==='punch'?sin(p*PI):0
+  const wind=running?1:action==='kick'||action==='punch'?sin(p*PI):
+    greeting?1.55*ease(.25,.41,p)*(1-ease(.48,.76,p))+.17*ease(.89,1,p):
+    action==='crescent'?1.5*ease(.14,.36,p)*(1-ease(.58,.96,p)):0
   ribbon(neckX-6,neckY-3,t,wind,true)
   ribbon(neckX-6,neckY-2,t,wind,false)
-  arm([hx+7*cs+29*sn,y0+7*sn-29*cs],[fx,fy+breath],[fa,fb+breath],false)
+  arm([hx+7*cs+29*sn,y0+7*sn-29*cs],[fx,fy+breath],[fa,fb+breath],false,greeting&&p>=.62)
   leg([hx+5,y0],[kx,ky],[ax,ay],af,false)
   leg([hx-5,y0],[ux,uy],[vx,vy],vf,true)
   pose(hx,y0,lean,()=>{
     jacket()
     belt()
   })
-  pose(neckX+1,neckY-5,tilt,()=>head(t,action==='hurt'||action==='ko'||(action==='win'&&p>.36&&p<.62)))
+  const bow=greeting&&p>.768&&p<.892
+  pose(neckX+1,neckY-5,tilt,()=>head(t,bow||action==='hurt'||action==='ko'||(action==='win'&&p>.36&&p<.62)))
   arm([hx-8*cs+29*sn,y0-8*sn-29*cs],[nx,ny+breath],[na,nb+breath],true)
   context.putImageData(image,0,0)
   c.save()

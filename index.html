@@ -11,7 +11,7 @@
 <link rel="icon" href="icon.svg">
 <link rel="preload" as="image" href="assets/key.webp">
 <link rel="preload" as="font" type="font/woff" crossorigin href="assets/brush.woff">
-<link rel="stylesheet" href="style.css?v=2">
+<link rel="stylesheet" href="style.css?v=3">
 </head>
 <body>
 <main id="cabinet" data-screen="title">
@@ -71,6 +71,45 @@
       <button data-act="punch">拳</button>
     </div>
   </section>
+  <section id="cinema" aria-label="街区制圧" hidden>
+    <div id="shot">
+      <canvas id="cityscape" width="1440" height="810" aria-label="街を望む楼閣で凛が勝利の演武を披露する"></canvas>
+      <div id="shade"></div>
+      <div id="overture" aria-hidden="true"><span id="stageCard"></span><b id="cardName"></b></div>
+      <div id="nowPlaying"><i></i><span id="scoreTitle"></span><i></i></div>
+      <div id="ledger">
+        <header id="legend">
+          <div id="chapter"></div>
+          <div class="calligraphy"><strong>制圧</strong><span>凛</span></div>
+          <div id="englishWin"></div>
+        </header>
+        <div id="figures">
+          <div>制圧率<b id="claimed"></b></div>
+          <div>撃破<b id="defeated"></b></div>
+          <div>最大連撃<b id="longest"></b></div>
+          <div>陣取り<b id="loops"></b></div>
+        </div>
+        <div id="earnings">
+          <div id="clockLine"><span id="clockBonus"></span><b id="timePoints"></b></div>
+          <div id="lifeLine"><span id="lifeBonus"></span><b id="lifePoints"></b></div>
+        </div>
+        <div id="totalLine"><span id="recordLabel"></span><strong id="bankScore"></strong></div>
+        <div id="winMenu" inert>
+          <button class="primary" id="continue" hidden></button>
+          <div id="nextHint"></div>
+          <div id="winLinks">
+            <button id="replay">演出をもう一度</button>
+            <button id="backTitle">タイトルへ</button>
+          </div>
+        </div>
+      </div>
+      <div id="cinemaTools">
+        <button id="winAudio" title="サウンド" aria-label="サウンドを切る"></button>
+        <button id="skip" hidden>スキップ ▸▸</button>
+      </div>
+    </div>
+    <div id="wipe"></div>
+  </section>
   <div id="modal" hidden>
     <section class="panel" role="dialog" aria-modal="true" aria-labelledby="heading">
       <div id="eyebrow"></div><h2 id="heading"></h2>
@@ -97,6 +136,6 @@
     </section>
   </div>
 </main>
-<script src="main.js?v=2" type="module"></script>
+<script src="main.js?v=3" type="module"></script>
 </body>
 </html>

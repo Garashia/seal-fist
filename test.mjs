@@ -1,6 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {City,fill,STEP,W,H,AREA,cell,stages} from './game.js'
+import {beats,tally} from './beats.js'
 
 const dirs={U:[0,-1],R:[1,0],D:[0,1],L:[-1,0]}
 function frames(g,n,keys={}){
@@ -538,6 +539,33 @@ test('a reproducible route clears all districts with score carried across stages
     assert.ok(g.score>score&&g.hp>0&&g.clock>0)
     assert.ok(g.percent>=g.cfg.goal)
     assert.equal(g.guards+g.trail.length,0)
+    assert.equal(tally(g,0).total,g.score-g.bonus)
+    assert.equal(tally(g,beats(g.status==='win').loop).total,g.score)
     score=g.score
   }
 })
+
+for(const final of [false,true]){
+  test((final?'final':'district')+' tally settles on the downbeat and is safe to replay or skip',()=>{
+    const {impact,coins,hearts,seal,loop}=beats(final)
+    assert.equal(loop,final?8:5)
+    assert.equal(impact,final?5:2.5)
+    assert.ok(impact<coins&&coins<hearts&&hearts<seal&&seal<loop)
+    for(const hp of [1,3,5])for(const clock of [.2,1,64.99,100]){
+      const seconds=Math.floor(clock),bonus=100*hp+20*seconds
+      const g=Object.freeze({hp,clock,bonus,score:9870+bonus,status:final?'win':'clear'})
+      for(const t of [loop,0,coins,hearts,seal,loop,loop+100]){
+        assert.deepEqual(tally(g,t),{
+          seconds,timePaid:t>=hearts?seconds:0,lifePaid:t>=seal?hp:0,
+          total:9870+(t>=hearts?seconds*20:0)+(t>=seal?hp*100:0)
+        })
+      }
+      let prev=9870
+      for(let i=0;i<=loop*60;i++){
+        const {total}=tally(g,i/60)
+        assert.ok(total>=prev&&total<=g.score)
+        prev=total
+      }
+    }
+  })
+}

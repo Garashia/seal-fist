@@ -41,12 +41,55 @@ const bars={
   2:'g 8--- .8.9 -.86 3.56', 3:'b 7--- .7.9 -.76 2.46',
   4:'a 4.4. 42.4 .3.4 .2.4', 5:'a x--. .x-3 4... .5.4'
 }
+// Two endings in major pentatonic. Each column is 125 ms at 120 BPM.
+// Uppercase is the higher octave. F and C are sharp, * is the high D.
+const fanPitch={d:62,e:64,f:66,g:67,a:69,b:71,C:73,D:74,E:76,F:78,G:79,A:81,B:83,'*':86}
+const voicings={
+  q:[38,45,50,57,62,64], d:[38,45,50,54,57,64],
+  b:[35,42,47,50,54,57], g:[31,38,43,47,50,57],
+  s:[33,40,45,50,52,57], a:[33,40,45,49,52,59],
+  e:[40,47,52,55,59,62], f:[42,49,54,57,61,64]
+}
+function phrase(score){
+  const line=score.replaceAll(' ','')
+  return Array.from(line,(p,i)=>{
+    if(!fanPitch[p])return null
+    let n=1
+    while(line[i+n]==='-')n++
+    return [fanPitch[p],n]
+  })
+}
+function suite(key,intro,beats,bars){
+  return {bpm:120,key,intro:phrase(intro),beats,
+    refrain:bars.map(([chord,line])=>({chord:voicings[chord],notes:phrase(line)}))}
+}
 const themes={
   title:{bpm:100,key:-5,form:'UVWXYZWH'},
   street:{bpm:136,key:0,form:'ABCDEFGH'+'IJKLMNOP'+'QRSTAFGH'},
   jade:{bpm:122,key:-2,form:'abcdefghijklmnop'},
   storm:{bpm:150,key:3,form:'qrstuvwxyz012345'},
-  final:{bpm:156,key:2,form:'IJKPMNOP'+'QRSDEFGH'+'ABCDEFOP'}
+  final:{bpm:156,key:2,form:'IJKPMNOP'+'QRSDEFGH'+'ABCDEFOP'},
+  // "Gold on the Rooftops" — a short 4+4+2 fanfare, then a dancing answer.
+  victory:suite(0,
+    'd--. a..b D--a bD.E F-E. A--- ..ED b.a. bDE- D---','qqbbadggad',[
+      ['d','D--- .abD F--E D.a.'], ['a','E--. .fb- a--- .fe.'],
+      ['b','D--b .a-b D--F E.D-'], ['g','b--- -.a. g--. abD-'],
+      ['d','F--E D-ab --ab D..F'], ['f','A--- F.E- a--. .fa-'],
+      ['g','b-D- --ba g--- .a..'], ['a','E--. .C-E b-a. ..ab']
+    ]),
+  // "Eight Lights at Dawn" — modulate E minor to E major after the final fight.
+  coronation:suite(2,
+    'd--. ..ea b--- D.ba b.D. E--D F-ED A--- --FE D..E F--- ---- D-E. F-A- B-AE *---',
+    'qqggbsddgsddbdad',[
+      ['d','F--- ---- .ED- a-b-'], ['a','E--- a--. ..bC E---'],
+      ['b','D--- ---- b-D- F--E'], ['g','D-b- --a. g--- ..ab'],
+      ['e','E--b .D-E G--- F-E.'], ['f','F--- ..EF A--- .FE.'],
+      ['g','D--- .ab- D--- E-D-'], ['s','E--- ---- .... abDE'],
+      ['b','F--- .AF- E-D- .b..'], ['f','a--- b-E. F--- .ab.'],
+      ['g','D-EF --ED b--- .a-g'], ['d','f--- .abD a--- ....'],
+      ['e','E--b .D-E G--- F-E.'], ['a','C--- .abC E--- --.a'],
+      ['d','D--- ---- .b-a f-e-'], ['s','d--- ---- ..ab D--E']
+    ])
 }
 const music=Object.fromEntries(Object.entries(bars).map(([id,bar])=>{
   const line=bar.slice(2).replaceAll(' ','')
@@ -81,6 +124,20 @@ function makeKit(c){
     return b
   }
   return {
+    // The gong glides up to pitch as the metal settles. The sharp
+    // strike on the barrel drum resonates against its much lower fundamental.
+    gong:sample(2.05,(t,l,m,h)=>{
+      const u=t-.009*(1-decay(9*t))
+      return (.38*sin(196*u)+.22*sin(292*u)+.16*sin(411*u)+.08*sin(796*u))*
+        (1-.16*sin(4.6*t))*decay(2.3*t)+(.7*m+.5*h)*decay(20*t)
+    }),
+    taiko:sample(.8,(t,l,m)=>{
+      const u=t+.021*(1-decay(33*t))
+      return (.64*sin(52*u)+.24*sin(84*u)+.09*sin(151*u))*decay(7*t)
+        +(.8*l+.25*m)*decay(88*t)+.25*sin(193*t)*decay(54*t)
+    }),
+    bloom:sample(.94,(t,l,m,h)=>.61*sin(67*t+1.7*(1-decay(23*t)))*decay(11*t)
+      +(l+.46*m+.27*h)*(.65+.32*sin(92*t)+.19*sin(187*t))*decay(4.4*t)),
     drum:sample(.32,(t,l,m)=>.99*sin(61*t+2.6*(1-decay(65*t)))*decay(15*t)+.58*m*decay(t*250)),
     tom:sample(.34,(t,l,m)=>(.63*sin(111*t+1.8*(1-decay(31*t)))+.26*sin(183*t))*
       decay(t*13)+m*decay(t*46)),
@@ -118,6 +175,7 @@ export class Sound{
         const c=this.ctx=new Audio({latencyHint:'interactive'})
         const wave=(...a)=>c.createPeriodicWave(new Float32Array(a.length+1),Float32Array.of(0,...a))
         this.voices={
+          reed:wave(1,.32,.42,.17,.24,.06,.12,.02,.04),
           dizi:wave(1,.18,.31,.08,.13,.06,.07,.015,.04),
           string:wave(1,.68,.46,.18,.08,-.14,-.13,-.07,.025,.04),
           chip:wave(1,.59,.05,-.22,-.21,-.06,.10,.12,.04,-.04),
@@ -158,6 +216,10 @@ export class Sound{
   }
   pause(value){
     if(this.paused===!!value)return
+    if(themes[this.name]?.intro){
+      this.offset=this.position()
+      this.epoch=performance.now()
+    }
     this.paused=!!value
     this.sync(true)
   }
@@ -165,6 +227,23 @@ export class Sound{
     if(name===this.name)return
     this.name=name
     this.step=0
+    this.epoch=performance.now()
+    this.offset=0
+    // The last hit can trigger several pickup and seal sounds together.
+    // Duck them under the opening drum so the cadence stays legible.
+    this.sync(!!themes[name]?.intro)
+  }
+  // Unlike pausing, muting keeps the sequence in time with the visuals.
+  position(){
+    return this.offset+(this.paused?0:(performance.now()-this.epoch)*.001)
+  }
+  finishIntro(){
+    const theme=themes[this.name]
+    if(!theme?.intro)return
+    const at=theme.intro.length*15/theme.bpm
+    if(this.position()>=at)return
+    this.offset=at
+    this.epoch=performance.now()
     this.sync(false)
   }
   sync(resetFX){
@@ -200,6 +279,11 @@ export class Sound{
     this.melody.connect(repeat)
     repeat.connect(bus(this.east,.195))
     this.next=now+.038
+    if(theme.intro){
+      const beat=15/theme.bpm,pos=this.position()/beat
+      this.step=Math.ceil(pos-.25)
+      this.next=now+Math.max(.008,(this.step-pos)*beat)
+    }
     this.timer=setInterval(()=>this.schedule(),39)
     this.schedule()
   }
@@ -233,13 +317,20 @@ export class Sound{
     const track=themes[this.name]
     if(!track||!this.enabled||this.paused)return
     const now=this.ctx.currentTime,beat=15/track.bpm
+    if(track.intro&&this.next<now-beat){
+      const skipped=Math.ceil((now-this.next)/beat)
+      this.step+=skipped
+      this.next+=skipped*beat
+    }
     if(this.next<now)this.next=now+.006
     while(this.next<now+.185){
       this.play(this.next,beat,this.step++,track)
       this.next+=beat
     }
   }
-  play(t,d,k,{form,key}){
+  play(t,d,k,theme){
+    if(theme.intro)return this.celebration(t,d,k,theme)
+    const {form,key}=theme
     const bar=Math.floor(k/16)%form.length,i=k%16,end=bar%4===3
     const {chord,notes}=music[form[bar]]
     const title=this.name==='title',final=this.name==='final',bridge='QRST'.includes(form[bar])
@@ -344,6 +435,89 @@ export class Sound{
       }
       if(final||rising)tone('chip',n-12,len+.18,.042)
       if(i===0||len>2)tone('chime',n+12,2,.053,right)
+    }
+  }
+  // Score the clear sequence once. Only the lighter refrain is looped.
+  celebration(t,d,k,theme){
+    const {intro,beats,refrain,key}=theme,grand=this.name==='coronation'
+    const b=this.song,left=this.west,right=this.east
+    const tone=(w,n,len,v,out=b,slide=0,delay=0)=>
+      this.note(t+delay,w,n+key,len*d,v,out,w==='dizi'?.012:.004,slide)
+    const drum=(name,v,speed=1,out=b,delay=0)=>this.sample(t+delay,name,v,speed,out)
+    if(k<intro.length){
+      const title=grand?40:20,score=intro.length-4
+      const chord=voicings[beats[Math.floor(k/4)]]
+      const crash=k===0||k===title||k===score
+      if(crash){
+        drum('taiko',.32,k===0?.88:1.07)
+        drum('gong',k===title?.285:.192,grand?.94:1.12)
+        drum('thump',.255,.87)
+        // Sweep the chord from left to right, striking the higher strings last.
+        for(let j=0;j<4;j++)tone('string',chord[j+2]+12,7,.133,j<2?left:right,-.33,j*.019)
+      }
+      if(k===7||k===title-1)drum('wind',.5,.68)
+      if(k===8){drum('chips',.17,1.5);drum('tom',.19,1.15)}
+      if(grand&&k===20){drum('thump',.39,.77);drum('taiko',.29)}
+      if(grand&&k===28){
+        drum('bloom',.34,1,left);drum('bloom',.29,.74,right,.07)
+        drum('brass',.161,1.07)
+      }
+      if(k%4===0)tone('bass',chord[0],4.5,crash?.214:.17,b,crash?6:0)
+      if(k<title&&[2,3,6,7].includes(k%8))drum('tom',k%2?.117:.165,1.36-k%8*.072,k%2?left:right)
+      if(k%8===0&&!crash)drum('taiko',.196,1.04)
+      if(k>=title+4&&k<score){
+        // Fine ticks fill the bonus count, with a rest before the last downbeat.
+        const j=k-title-4
+        if(k!==score-1){
+          tone('chime',[62,64,66,69,71,74,76,78,81,83,86,88,90,93,95,98][j],3,.091,j%2?right:left)
+          drum('wood',.079,1.02+j*.04)
+        }
+      }
+      const note=intro[k]
+      if(note){
+        const [n,len]=note
+        tone(grand?'dizi':'chip',n,len+.19,.144,this.melody,len>2?-1.5:0)
+        tone(grand?'chip':'dizi',n-12,len+.24,.069)
+        if(len>=3)tone('chime',n+12,4.6,.079,right)
+        if(crash||k===8)tone('dizi',chord[3]+12,len+.21,.076,left)
+      }
+      return
+    }
+    const j=k-intro.length,i=j%16,bar=Math.floor(j/16)%refrain.length
+    const {chord,notes}=refrain[bar]
+    const plucked=grand?bar>=8&&bar<12:bar%4>=2
+    if(grand){
+      // Flute, quiet sustained double stops and a breathing half-time pulse.
+      if(i===0||i===10)drum('taiko',i?.109:.148,i?1.27:1.04)
+      if(i===4||i===12)drum('wood',.069,.92,right)
+      if(i===0){
+        for(const n of [3,4])this.note(t,'reed',chord[n]+12+key,1.96,.053,n===3?left:right,.24)
+        if(bar===0||bar===8)drum('gong',.091,1.16)
+      }
+      if(bar%4===3&&i>=13)drum('tom',.093,(18-i)*.19+.49)
+    }else{
+      if([0,6,8,11].includes(i))drum('drum',i%8?.102:.177,1.07)
+      if(i===4||i===12)drum('clap',.113,1.06)
+      if(i%4===2)drum('hat',.078,1.09,left)
+      if(i%8===3||i%8===6)drum('wood',.067,i%2?.91:1.17,right)
+    }
+    const bass=(grand?'0.....1.2...1...':'0..2.1..0..2..1.')[i]
+    if(bass!=='.')tone('bass',chord[+bass],grand?5.5:2.7,.165)
+    const pick=(grand?'2.3.4.5.4..3.4.3':'..3..4.2..3..4.5')[i]
+    if(pick!=='.'){
+      tone('string',chord[+pick]+12,4.5,grand?.096:.081,i<8?left:right,-.4)
+      if(grand&&i===6)tone('chime',chord[+pick]+24,6,.048,right)
+    }
+    if(notes[i]){
+      const [n,len]=notes[i]
+      if(plucked){
+        tone('string',n,len+3,.176,this.melody,-.8)
+        if(len>2)for(let m=1;m<=3;m++)tone('string',n,1.65,.102-m*.013,left,0,.054*m)
+      }else{
+        tone('dizi',n,len+.21,.119,this.melody,len>=3?-1.6:0)
+        if(!grand||bar>=12)tone('chip',n-12,len*.94,.055)
+      }
+      if(len>=3)tone('chime',n+12,4,.046,right)
     }
   }
   fx(name){

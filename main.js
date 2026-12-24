@@ -1,13 +1,17 @@
 import {City,STEP,stages} from './game.js?v=2'
-import {createScene,preview} from './scene.js?v=2'
+import {createScene,preview} from './scene.js?v=3'
 import {drawActor} from './actors.js?v=2'
-import {drawRin} from './rin.js'
-import {Sound} from './audio.js?v=2'
+import {drawRin} from './rin.js?v=3'
+import {Sound} from './audio.js?v=3'
+import {createVictory} from './victory.js?v=3'
+import {beats} from './beats.js?v=3'
 
 const $=id=>document.getElementById(id)
 const app=$('cabinet'),draw=createScene($('board')),sound=new Sound()
 function read(key){try{return localStorage.getItem('seal-fist-'+key)}catch{return null}}
 function write(key,value){try{localStorage.setItem('seal-fist-'+key,value)}catch{}}
+const victory=createVictory()
+let loopAt=0,record=false
 const fmt=n=>String(n).padStart(7,'0')
 let best=Number(read('best'))||0
 let firstStage=0,city,mode='title',prev,lag=0,end=-1,fromPause=false
@@ -33,8 +37,9 @@ function put(id,s){
 function hud(){
   const g=city,n=g.trail.length,full=g.energy>=100
   for(const [i,heart] of [...$('hearts').children].entries())heart.classList.toggle('lost',i>=g.hp)
-  put('score',fmt(g.score));put('percent',g.percent+'%')
-  put('target',' / '+g.cfg.goal+'%');put('guards',g.guards);put('clock',Math.ceil(g.clock))
+  put('score',fmt(g.score-(g.bonus||0)));put('percent',g.percent+'%')
+  put('target',' / '+g.cfg.goal+'%');put('guards',g.guards)
+  put('clock',g.bonus?Math.floor(g.clock):Math.ceil(g.clock))
   $('clock').classList.toggle('hurry',g.clock<11)
   $('progress').style.width=Math.min(100,g.percent/g.cfg.goal*100)+'%'
   $('ki').style.width=g.energy+'%'
@@ -68,14 +73,17 @@ function reset(){
 }
 function show(m){
   mode=m;reset()
+  const winning=m==='victory'
+  $('cinema').hidden=!winning
+  $('winMenu').inert=true
   const title=m==='title'||m==='select'||(m==='guide'&&!fromPause)
   app.dataset.screen=title?'title':m
   $('title').hidden=!title;$('play').hidden=$('controls').hidden=$('pause').hidden=title
   const dialog=['guide','paused','result','select'].includes(m)
   $('modal').hidden=!dialog
-  $('tools').hidden=dialog||m==='ending'
-  $('shell').inert=dialog
-  $('controls').inert=dialog||m==='ending'
+  $('tools').hidden=dialog||m==='ending'||winning
+  $('shell').inert=dialog||winning
+  $('controls').inert=dialog||m==='ending'||winning
   $('districts').hidden=m!=='select';$('brief').hidden=m!=='paused'
   document.querySelector('.panel').classList.toggle('picker',m==='select')
   $('lesson').hidden=m!=='guide';$('result').hidden=m!=='result'
@@ -93,7 +101,9 @@ function menu(){
 }
 function start(stage=0,score=0){
   fromPause=false;end=-1
-  city=new City(stage,score,name=>sound.fx(name))
+  city=new City(stage,score,name=>{
+    if(name!=='clear'&&name!=='win')sound.fx(name)
+  })
   put('stageNum','0'+(stage+1));put('stageName',city.cfg.name)
   show('playing');hud();draw(city)
   sound.pause(false);sound.track(['street','street','final','jade','storm','jade','storm','final'][stage]);sound.fx('go')
@@ -139,33 +149,58 @@ function closeGuide(){
   if(!fromPause)return menu()
   mode='playing';pause()
 }
-function outcome(){
-  const g=city,fail=g.status==='lose',win=g.status==='win'
+function commitScore(g){
+  record=g.score>best
+  if(record){best=g.score;write('best',best)}
+  if(g.status!=='lose')write('clear-'+g.stage,1)
+}
+function defeat(){
+  const g=city
   show('result')
-  if(!fail)write('clear-'+g.stage,1)
-  put('eyebrow',fail?'GAME OVER':win&&!firstStage?'ALL CLEAR':'STAGE CLEAR')
-  put('heading',fail?'敗北':win&&!firstStage?'全街区 制圧':g.cfg.name+' 制圧')
-  const desc=fail?g.reason+'　／　制圧 '+g.percent+'%':'制圧 '+g.percent+'%　／　残り時間・体力ボーナス ＋'+g.bonus
+  put('eyebrow','GAME OVER');put('heading','敗北')
+  const desc=g.reason+'　／　制圧 '+g.percent+'%'
   $('result').replaceChildren(desc,document.createElement('br'),'撃破 '+g.ko+' 人　／　最大 '+g.best+' HIT　／　陣取り '+g.seals+' 回')
   const el=document.createElement('strong');el.textContent=fmt(g.score)
   $('result').append(el)
-  if(g.score>best){best=g.score;write('best',best);$('result').append('NEW HI-SCORE')}
-  if(!fail&&!win){
-    const next=stages[g.stage+1],p=document.createElement('div')
-    p.className='next';p.textContent='次の街区　'+next.name+'　／　'+next.hint
-    $('result').appendChild(p)
-  }
-  put('mainAction',fail?'この面を再挑戦':win?'最初から遊ぶ':'次の街区へ')
+  if(record)$('result').append('NEW HI-SCORE')
+  put('mainAction','この面を再挑戦')
+}
+function ceremony(){
+  const g=city,final=g.status==='win'
+  show('victory')
+  document.activeElement.blur()
+  end=0
+  loopAt=beats(final).loop
+  put('continue',final?'最初から遊ぶ':'次へ　'+stages[g.stage+1].name)
+  put('nextHint',final?(firstStage?'無極城、陥落。':'八つの街に、朝が来た。'):stages[g.stage+1].hint)
+  sound.track('silent')
+  sound.track(final?'coronation':'victory')
+  victory.begin(g,firstStage,record)
+  draw(g,0)
+}
+function showRewards(){
+  $('winMenu').inert=false
+  $('continue').focus({preventScroll:true})
+}
+function skip(){
+  if(mode!=='victory'||end<.55||end>=loopAt)return
+  end=loopAt
+  sound.finishIntro()
+  victory.render(end)
+  showRewards()
+}
+$('skip').onclick=skip
+$('replay').onclick=ceremony
+$('backTitle').onclick=menu
+$('continue').onclick=()=>{
+  if(city.status==='win'){firstStage=0;start()}
+  else start(city.stage+1,city.score)
 }
 $('mainAction').onclick=()=>{
   if(mode==='select')menu()
   else if(mode==='paused')resume()
   else if(mode==='guide')closeGuide()
-  else if(mode==='result'){
-    if(city.status==='win'){firstStage=0;start()}
-    else if(city.status==='lose')start(city.stage,city.base)
-    else start(city.stage+1,city.score)
-  }
+  else if(mode==='result')start(city.stage,city.base)
 }
 $('exitAction').onclick=menu
 $('start').onclick=()=>{firstStage=0;start()}
@@ -173,12 +208,16 @@ $('select').onclick=choose
 $('how').onclick=$('helpAction').onclick=guide
 $('pause').onclick=pause
 function setAudio(on){
-  sound.enable(on);$('audio').classList.toggle('mute',!on)
-  $('audio').setAttribute('aria-label',on?'サウンドを切る':'サウンドを入れる')
+  sound.enable(on)
+  for(const id of ['audio','winAudio']){
+    $(id).classList.toggle('mute',!on)
+    $(id).setAttribute('aria-label',on?'サウンドを切る':'サウンドを入れる')
+  }
   write('sound',+on)
 }
+$('winAudio').append($('audio').firstElementChild.cloneNode(true))
 setAudio(read('sound')!=='0')
-$('audio').onclick=()=>setAudio(!sound.enabled)
+$('winAudio').onclick=$('audio').onclick=()=>setAudio(!sound.enabled)
 $('full').hidden=!document.fullscreenEnabled
 $('full').onclick=async()=>{
   try{
@@ -202,6 +241,25 @@ function keyDown(e){
   if(e.metaKey||e.ctrlKey||e.altKey)return
   const k=e.code
   if(!e.repeat)sound.unlock()
+  if(mode==='victory'){
+    const key=k==='Enter'||k==='Space'
+    if(key||k==='Escape'||movement[k])e.preventDefault()
+    if(e.repeat)return
+    const target=document.activeElement
+    if(key&&target===$('winAudio'))target.click()
+    else if(end<loopAt){
+      if(key||k==='Escape')skip()
+    }else if(movement[k]){
+      const list=[...$('winMenu').querySelectorAll('button')]
+      const i=list.indexOf(target),[dx,dy]=dirs[movement[k]]
+      list[(i+dx+dy+list.length)%list.length].focus()
+      sound.fx('select')
+    }else if(key){
+      if(target.tagName==='BUTTON'&&target.offsetWidth)target.click()
+      else $('continue').click()
+    }
+    return
+  }
   if(mode==='playing'){
     if(!movement[k]&&!attacks[k]&&!['KeyP','Escape'].includes(k))return
     e.preventDefault()
@@ -293,7 +351,9 @@ function sample(t){
   drawActor(c,{type:'dragon',x:143+7*Math.cos(t*3),y:48+9*Math.sin(t*2),t,face:-1,scale:.83})
 }
 function frame(ms){
-  const dt=prev?Math.min(.075,(ms-prev)/1000):0;prev=ms
+  const elapsed=prev&&!document.hidden?Math.max(0,(ms-prev)/1000):0
+  const dt=Math.min(.075,elapsed)
+  prev=ms
   if(mode==='playing'){
     lag+=dt
     while(lag>=STEP&&city.status==='play'){
@@ -302,12 +362,21 @@ function frame(ms){
     }
     draw(city);hud()
     if(city.status!=='play'){
-      sound.track('silent')
-      show('ending');end=0
+      commitScore(city)
+      if(city.status==='lose'){
+        sound.track('silent')
+        show('ending');end=0
+      }else ceremony()
     }
   }else if(mode==='ending'){
     end+=dt;draw(city,end)
-    if(end>1.7)outcome()
+    if(end>1.7)defeat()
+  }else if(mode==='victory'){
+    const before=end
+    end+=elapsed
+    if(end<1.36)draw(city,end)
+    victory.render(end)
+    if(before<loopAt&&end>=loopAt)showRewards()
   }else if(mode==='guide')sample(ms/1000)
   requestAnimationFrame(frame)
 }

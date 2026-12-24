@@ -1,4 +1,4 @@
-import {drawRin} from './rin.js'
+import {drawRin} from './rin.js?v=3'
 import {drawActor} from './actors.js?v=2'
 import {drawFrame,drawVoid} from './frame.js?v=2'
 import {W,H,cell,bound} from './game.js?v=2'
@@ -265,9 +265,22 @@ function hero(c,g,end){
     action=lost?'ko':'win'
     c.fillStyle='rgba(4,5,22,'+(.56*p)+')';c.fillRect(0,70,960,430)
     if(!lost){
-      for(let i=0;i<26;i++){
-        const a=tau*i/26+end*1.4
-        line(c,[x+cos(a)*32,y+sin(a)*32,x+cos(a)*p*210,y+sin(a)*p*210],i%2?'#ffe37b70':'#fff5aa42',i%3+1)
+      // Sweep over only the land the player actually took on this board.
+      const radius=end*1150
+      for(let j=1;j<H-1;j++)for(let i=1;i<W-1;i++){
+        const u=X(i),v=Y(j),dist=hypot(u-x,v-y)
+        if(!g.owned(i,j)||dist>radius)continue
+        const w=1-bound((radius-dist)/175,0,1)
+        c.fillStyle='rgba(255,210,87,'+(.15+.55*w)+')'
+        c.fillRect(u-21,v-17,42,34)
+        if(w>.25){
+          c.fillStyle='#fff1a0'
+          c.fillRect(u-2,v-12+12*w,4,8)
+        }
+      }
+      if(!reduced)for(let i=0;i<34;i++){
+        const a=tau*i/34+end*.18,r=(60+23*(i%5))*end*2
+        line(c,[x+cos(a)*r*.52,y+sin(a)*r*.52,x+cos(a)*r,y+sin(a)*r],i%2?'#ffe37b9f':'#fff5aa77',i%3+1)
       }
     }
     glow(c,x,y-20,80,lost?'#ff315f65':'#ffd44398')
