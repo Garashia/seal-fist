@@ -569,3 +569,116 @@ for(const final of [false,true]){
     }
   })
 }
+
+// Attack inputs below go through the same buffer and fixed step as the game.
+function spar(){
+  const g=training()
+  step(g,'U')
+  g.man('guard',10,9,-1)
+  return g
+}
+function combo(g,keys){
+  g.tick(STEP,{act:Array.from(keys,k=>k==='P'?'punch':'kick')})
+}
+for(const [keys,move,points,energy] of [
+  ['PK','sweep',1020,24],['PPP','upper',1470,50],['PPK','wheel',1210,36]
+]){
+  test(keys+' connects on a fresh guard and settles only when the line closes',()=>{
+    const g=spar(),e=g.men[0]
+    combo(g,keys)
+    assert.equal(g.rin.action,'punch')
+    frames(g,19)
+    assert.equal(e.hp,2)
+    if(keys.length===3){
+      frames(g,35)
+      assert.equal(e.hp,1)
+      assert.equal(g.rin.action,'cross')
+    }
+    for(let n=0;n<110&&e.hp;n++)g.tick(STEP)
+    assert.equal(g.form.action,move)
+    assert.equal(g.form.hits,keys.length)
+    assert.equal(g.combo,keys.length)
+    assert.equal(g.sounds.filter(s=>s===move+'Hit').length,1)
+    assert.equal(e.hp,0);assert.equal(e.flyStyle,move)
+    assert.equal(g.pending,points);assert.equal(g.stored,energy)
+    assert.equal(g.energy+g.score,0)
+    step(g,'D')
+    assert.equal(g.score,g.claimed*30+points)
+    assert.ok(g.energy>=energy)
+    assert.equal(g.pending+g.stored,0)
+  })
+}
+
+test('holding punch chains automatically, but a deliberate kick takes priority during hit-stop',()=>{
+  for(const stage of [1,2,3]){
+    const g=spar()
+    for(let i=0;i<110&&g.combo<stage;i++)g.tick(STEP,{held:'punch'})
+    assert.ok(g.freeze)
+    if(stage<3)g.tick(STEP,{act:'kick',held:'punch'})
+    for(let n=0;n<90&&!g.ko;n++)g.tick(STEP,{held:'punch'})
+    assert.equal(g.form.action,['','sweep','wheel','upper'][stage])
+    assert.equal(g.ko,1)
+  }
+})
+test('an expired link or a standalone kick cannot incorrectly start a finisher',()=>{
+  const g=spar()
+  combo(g,'P')
+  frames(g,76)
+  assert.equal(g.form,null)
+  combo(g,'K')
+  assert.equal(g.rin.action,'kick')
+  frames(g,22)
+  assert.equal(g.men[0].hp,1)
+  assert.equal(g.form.keys,'K')
+})
+test('empty opening swings can lead into a hit, without awarding phantom hits',()=>{
+  const g=spar()
+  g.men[0].x=11.2
+  g.men[0].stun=2
+  combo(g,'PPK')
+  frames(g,96)
+  assert.equal(g.men[0].hp,2)
+  assert.equal(g.form.keys,'PPK')
+  assert.equal(g.form.hits,1)
+  assert.equal(g.combo,1)
+  assert.equal(g.pending,160)
+})
+test('only the chain ending in a turning kick launches the guard into a car',()=>{
+  for(const keys of ['PPP','PPK','PK']){
+    const g=spar()
+    g.vehicle({dir:1,kind:2,v:0,y:9},13)
+    combo(g,keys)
+    frames(g,152)
+    assert.equal(g.cars.length,keys==='PPK'?0:1)
+    assert.equal(g.sounds.includes('shatter'),keys==='PPK')
+  }
+})
+test('the sweep catches the front row and leaves other lanes alone',()=>{
+  const g=spar()
+  g.man('guard',10.8,9,-1)
+  g.man('thug',10,8,1)
+  for(const e of g.men)e.stun=2
+  combo(g,'PK')
+  frames(g,62)
+  assert.deepEqual(g.men.map(e=>e.hp),[0,2,1])
+  assert.ok(g.men[1].stun>.76)
+  assert.equal(g.form.hits,3)
+})
+test('line loss and burst cut off a queued combo before it can restart',()=>{
+  for(const burst of [false,true]){
+    const g=spar()
+    combo(g,'PPK')
+    frames(g,17)
+    assert.equal(g.commands.length,2)
+    if(burst){
+      g.energy=100
+      g.tick(STEP,{act:'burst'})
+      assert.ok(g.burst)
+    }else g.hurt('cut')
+    assert.equal(g.form,null)
+    assert.equal(g.commands.length,0)
+    frames(g,99)
+    assert.equal(g.rin.action,'idle')
+    assert.ok(!g.sounds.includes('cross')&&!g.sounds.includes('wheel'))
+  }
+})

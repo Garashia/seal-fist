@@ -303,3 +303,84 @@ nav{grid-template-columns:1fr 1fr;column-gap:.85cqw}
  #nextHint{font-size:min(3.13cqw,1.82cqh)}
  #winLinks{font-size:min(3.58cqw,2.08cqh)}
 }
+
+/* Chain readout takes the district's space, leaving traffic warnings visible. */
+#route{--art:var(--gold);position:relative;display:flex;gap:.68em;align-items:center;color:#fff8dc;line-height:1.34;font-size:1.54cqw;white-space:nowrap}
+#route b{color:var(--art);letter-spacing:.07em}
+#route i{position:absolute;bottom:-.19em;width:100%;height:.13em;background:var(--art);transform-origin:left}
+#route.done i{visibility:hidden}
+#route:not([hidden])~#tip{max-width:47%;white-space:nowrap}
+@media(max-width:720px) and (orientation:portrait){
+  #route{font-size:3.07cqw}
+  #route:not([hidden])~#tip{max-width:none}
+}
+nav{grid-template-columns:repeat(3,1fr);width:33%;left:9.45%;column-gap:.9cqw}
+#start{grid-column:1/-1}
+#dojoLink{border-color:#e89849;color:#ffdd84}
+@media(max-aspect-ratio:1/1){
+  nav{width:86%;left:7%;column-gap:2cqw}
+  nav .secondary{font-size:min(4.1cqw,2.85dvh)}
+}
+
+/* Rooftop sparring stage */
+#dojo{position:absolute;inset:0;z-index:14;background:#040518;display:grid;place-items:center}
+#training{position:relative;container-type:size;width:min(100%,177.77dvh);aspect-ratio:16/9;overflow:hidden;background:#090d28;isolation:isolate}
+#ring,#mist{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+#ring{image-rendering:pixelated}
+#mist{background:linear-gradient(90deg,transparent 49%,#080c25de 62%,#080c25 100%),linear-gradient(#040820c7,transparent 21%,transparent 76%,#06071dbe)}
+#dojoTop,#sparHud,#contactReadout{position:absolute;left:3%;width:54%;display:flex;align-items:center;justify-content:space-between}
+#dojoTop{top:4.2%}
+#dojoTop button{background:#050923be;border:.1em solid #b9aac0b3;font-size:1.64cqw;height:2.3em;border-radius:.35em}
+#leave{padding:0 .82em}
+#dojoAudio{display:grid;place-items:center;aspect-ratio:1}
+#dojoAudio svg{width:62%;height:62%;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;fill:none}
+#dojoAudio:not(.mute) .off{display:none}
+#lessonTitle{position:absolute;left:50%;transform:translateX(-50%) skewX(-7deg);font-size:2.9cqw;font-weight:1000;letter-spacing:.17em;color:#fff1bd;text-shadow:0 .08em #a42127,0 .14em #09071b}
+#sparHud{top:16%;font-size:1.55cqw;color:var(--cyan);text-shadow:1px 2px 2px #030620}
+#demoMode{background:#0a1635cf;letter-spacing:.12em;padding:.29em .7em;transform:skewX(-6deg);border-left:.21em solid}
+#guardLife{display:flex;align-items:center;gap:.14em;color:#fff3de}
+#guardLife i{width:1.43em;height:.63em;transform:skewX(-11deg);background:linear-gradient(#ffb895 17%,#f24148 21% 77%,#bb2451 77%);box-shadow:0 0 0 .1em #190729}
+#guardLife i:first-child{margin-left:.48em}
+#guardLife i.empty{background:#362636}
+#contactReadout{bottom:5.32%;justify-content:center;gap:1.3em;text-shadow:0 2px #150d2c;font-size:2.16cqw;color:#fff6dd;letter-spacing:.04em}
+#contactReadout strong{color:var(--art);text-shadow:0 .08em #09071b,0 0 .8em #08021b}
+#catalog{position:absolute;right:3.7%;width:35.5%;top:0;bottom:0;display:flex;flex-direction:column;justify-content:center;gap:1.45cqw}
+.selection{display:flex;align-items:center;gap:.8em;font-size:1.53cqw;color:#dddef1}
+.selection span{font-size:1.18em;color:var(--gold);letter-spacing:.14em}
+.selection:after{flex:1;content:"";height:1px;background:linear-gradient(90deg,#e3a441,transparent)}
+#forms{display:grid;gap:1.06cqw}
+#forms button{--art:#ffdb83;display:grid;grid-template-columns:1fr auto;text-align:left;align-items:center;gap:.55cqw;border:.11cqw solid #494869;border-left:.46cqw solid var(--art);padding:1.25cqw 1.72cqw;background:linear-gradient(105deg,#192447ee,#10132def);transform:skewX(-3deg);position:relative}
+#forms button.chosen{background:linear-gradient(100deg,color-mix(in srgb,var(--art) 22%,#171534),#171935);border-color:var(--art)}
+#forms button.chosen:before{content:"";position:absolute;left:-2.17cqw;top:calc(50% - .68cqw);border:.68cqw solid transparent;border-left:1.04cqw solid var(--art)}
+#forms b{font-size:2.29cqw;color:var(--art);letter-spacing:.12em}
+#forms em{font-style:normal;font-size:1.77cqw;font-weight:950;color:#fff5d4}
+#forms small{grid-column:1/-1;font-size:1.42cqw;color:#d9def4;line-height:1.6}
+#practiceTip{text-align:center;font-size:1.47cqw;color:#ffeab4;margin-top:.35cqw}
+#practiceKeys{display:flex;justify-content:space-evenly;gap:1.5cqw}
+#practiceKeys button{flex:1;display:flex;justify-content:center;align-items:center;gap:.6em;height:5.95cqw;color:#fffbda;border:2px solid #ffc269;background:linear-gradient(#e64136,#901235);box-shadow:inset 0 -.32cqw #460e28,0 .3cqw #040613;transform:skew(-5deg);font:3.43cqw Brush,serif;text-shadow:0 2px #090621}
+#practiceKeys button+button{border-color:#84fcff;background:linear-gradient(#0a9cba,#0c386f);box-shadow:inset 0 -.32cqw #0b193e,0 .3cqw #040613}
+#practiceKeys button kbd{font-size:1.52cqw}
+.touch #practiceKeys kbd{display:none}
+#practiceKeys button.press{filter:brightness(1.58);translate:0 2px}
+@media(max-aspect-ratio:1/1){
+  #training{width:100%;height:100%;aspect-ratio:auto}
+  #ring{height:49%;object-fit:cover;object-position:8% center}
+  #mist{background:linear-gradient(#070820a0,transparent 9%,transparent 36%,#090d28 48%)}
+  #dojoTop,#sparHud,#contactReadout{width:90%;left:5%}
+  #dojoTop{top:max(1.65cqh,env(safe-area-inset-top))}
+  #dojoTop button{font-size:min(4.2cqw,2.36cqh);height:2.48em}
+  #lessonTitle{font-size:min(6.15cqw,3.62cqh)}
+  #sparHud{top:max(8.7cqh,calc(env(safe-area-inset-top) + 6cqh));font-size:min(3.8cqw,2cqh)}
+  #contactReadout{bottom:53.9%;font-size:min(5cqw,2.55cqh)}
+  #catalog{top:47%;bottom:max(1.1cqh,env(safe-area-inset-bottom));right:6%;width:88%;gap:min(3cqw,1.35cqh)}
+  .selection,#practiceTip{font-size:min(3.55cqw,2.05cqh)}
+  #forms{gap:1cqh}
+  #forms button{border-left-width:1.2cqw;padding:1.04cqh 4.2cqw;gap:.62cqh}
+  #forms button.chosen:before{left:-4.5cqw;top:calc(50% - 1.38cqw);border-width:1.38cqw;border-left-width:2.04cqw}
+  #forms b{font-size:min(5.18cqw,3.1cqh)}
+  #forms em{font-size:min(4.2cqw,2.5cqh)}
+  #forms small{font-size:min(3.49cqw,1.96cqh);line-height:1.34}
+  #practiceKeys{gap:4cqw}
+  #practiceKeys button{font-size:5.4cqh;height:8.2cqh}
+  #practiceKeys button kbd{font-size:2.44cqh}
+}

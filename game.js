@@ -1,3 +1,4 @@
+import {arts,branch,canLink,LINK_WINDOW} from './arts.js?v=4'
 // All gameplay coordinates are tile centers. Rendering never changes simulation state.
 export const W=19,H=11, AREA=(W-2)*(H-2), STEP=1/120
 // Each row specifies inclusive horizontal spans of contestable land.
@@ -93,7 +94,7 @@ export class City{
       this.vehicle(lane,dir>0?4+i:14-i)
       return lane
     })
-    this.nextDir=null;this.nextAct=null
+    this.nextDir=null;this.commands=[];this.form=null
     this.combo=0;this.best=0;this.ko=0;this.seals=0
   }
   get percent(){return floor(100*this.claimed/this.area)}
@@ -151,7 +152,7 @@ export class City{
     }
     this.trail.length=0;this.pending=this.stored=this.combo=this.streak=0
     h.move=h.anim=h.cd=0;h.inv=1.45;h.action='idle'
-    this.nextDir=this.nextAct=null
+    this.nextDir=this.form=null;this.commands.length=0
     if(!this.hp){this.lose(why);return}
     h.sx=h.x=this.home%W;h.sy=h.y=floor(this.home/W)
     this.say(h.x,h.y,why,R)
@@ -220,10 +221,12 @@ export class City{
       this.fx(this.status)
     }
   }
+  // Punches allow continuous movement. A kick plants the support foot.
+  get planted(){return this.rin.cd>.36&&this.rin.action!=='upper'}
   move(dx,dy){
     const h=this.rin
-    if(h.move||(!dx&&!dy)||h.cd>.36||h.inv>1.19)return
-    if(dx)h.face=sign(dx)
+    if(h.move||(!dx&&!dy)||this.planted||h.inv>1.19)return
+    if(dx&&!h.anim)h.face=sign(dx)
     const x=h.x+dx,y=h.y+dy,i=cell(x,y)
     if(x<0||x>=W||y<0||y>=H)return
     if(this.board[i]===3||(this.board[i]===2&&i!==this.trail.at(-2)))return
@@ -265,39 +268,43 @@ export class City{
       this.noticeFor('月門を抜けた')
     }
   }
-  drop(e,direction){
+  drop(e,direction,style){
+    e.flyStyle=style
     e.hp=0;e.wind=0;e.flash=0;e.fly=.45;e.dir=direction
     this.ko++
-    this.event('hit',e.x,e.y,Y)
+    this.event('hit',e.x,e.y,arts[style]?.color||Y)
   }
   hit(e,kind,dir){
     if(e.hp<=0)return
-    const punch=kind==='punch',kick=kind==='kick'
+    const art=arts[kind]
     const guard=e.type==='guard'
-    const power=punch?2:kick?1:4
+    const power=art?.damage??4
     e.hp=Math.max(0,e.hp-power)
     this.streak=2.1;this.combo++;this.best=Math.max(this.best,this.combo)
-    this.event('hit',e.x,e.y,punch?Y:U)
+    if(e.hp)this.event('hit',e.x,e.y,art?.color||U)
+    const impact=art?.keys.length>1?kind+'Hit':null
     if(!e.hp){
-      this.drop(e,kick?dir:0)
-      this.fx(kick?'launch':'hit')
-      this.say(e.x,e.y,guard?'門番 撃破':kick?'吹飛！':'会心！',guard?Y:U)
+      this.drop(e,art?.launch?dir:0,kind)
+      this.fx(impact||(art?.launch?'launch':'hit'))
+      this.say(e.x,e.y,guard?'門番 撃破':art?.launch?'吹飛！':'会心！',guard?Y:U)
     }else{
-      e.flash=.12;e.stun=punch?.39:.67;e.wind=0;e.cool=.45
-      this.fx('hit')
+      e.flash=.12;e.stun=art?.stun??.67;e.wind=0;e.cool=.45
+      this.fx(impact||'hit')
     }
     if(this.trail.length){
-      this.pending+=(guard&&!e.hp?650:0)+(punch?240:90)
-      this.stored+=punch?16:6
+      this.pending+=(guard&&!e.hp?650:0)+(art?.points??90)
+      this.stored+=(art?.qi??6)
     }else if(kind==='burst'){
       this.score+=guard?650:90
     }
-    this.freeze=punch?.034:.058;this.shake=.115
+    this.freeze=art?.stop??.058;this.shake=art?.keys.length===3 ? .18 : .115
   }
   strike(kind){
     const h=this.rin
     if(kind==='burst'){
       if(this.energy<100)return
+      this.form=null;this.commands.length=0
+      h.anim=h.cd=0;h.action='idle'
       this.energy=0;this.burst=2.8;this.shake=.28
       this.event('wave',h.x,h.y,U,'',.66)
       for(const e of this.men)if(hypot(e.x-h.x,e.y-h.y)<3.55)this.hit(e,kind,h.face)
@@ -307,29 +314,53 @@ export class City{
       return
     }
     if(h.cd>0||h.inv>1.19)return
-    const kick=kind==='kick',reach=kick?1.78:1.16
-    h.cd=kick?.49:.224;h.anim=h.length=kick?.38:.21
-    h.action=kind;h.contact=false
-    let best=reach+.38
+    const prev=this.form
+    const follow=prev&&this.t<=prev.until&&canLink(prev.keys)
+    const action=branch(follow?prev.keys:'',kind),art=arts[action]
+    this.form={action,keys:art.keys,until:this.t+(canLink(art.keys)?LINK_WINDOW:.72),
+      hits:follow?prev.hits:0}
+    h.cd=art.cd;h.anim=h.length=art.length
+    h.action=action;h.contact=false
+    let best=art.reach+.27
     for(const e of this.men){
       if(e.hp<=0||abs(e.y-h.y)>.89)continue
       const d=abs(e.x-h.x)
       if(d<best){best=d;h.face=sign(e.x-h.x)||h.face}
     }
-    this.fx(kind)
+    this.fx(action)
+  }
+  // Store edges, not held buttons. Time stops during hit-stop, so a fast
+  // P,P,K stays in order even if all three arrive between two renders.
+  buffer(button){
+    if(button==='burst'){
+      if(this.energy===100)this.commands=[{button,until:this.t+.18}]
+      return
+    }
+    if(button!=='punch'&&button!=='kick')return
+    if(this.commands[0]?.button==='burst')return
+    let keys=this.form&&this.t<=this.form.until?this.form.keys:''
+    if(!canLink(keys)){
+      if(this.rin.cd>.18)return
+      keys=''
+    }
+    for(const prev of this.commands){
+      keys=arts[branch(keys,prev.button)].keys
+      if(!canLink(keys))return
+    }
+    this.commands.push({button,until:this.t+.25+this.commands.length*.25})
   }
   contact(){
-    const h=this.rin,kick=h.action==='kick'
+    const h=this.rin,art=arts[h.action]
     h.contact=true
-    this.event(kick?'kick':'punch',h.x,h.y,kick?U:Y,'',kick?.18:.12,h.face)
-    let front=false
+    this.event(h.action,h.x,h.y,art.color,'',art.trail,h.face)
     const targets=[...this.men].sort((a,b)=>abs(a.x-h.x)-abs(b.x-h.x))
     for(const e of targets){
       if(e.hp<=0||abs(e.y-h.y)>.89)continue
       const dist=(e.x-h.x)*h.face
-      if(dist<-.45||dist>(kick?1.85:1.27))continue
-      if(!kick&&front)continue
-      this.hit(e,h.action,h.face);front=true
+      if(dist<-.45||dist>art.reach)continue
+      this.hit(e,h.action,h.face)
+      this.form.hits++
+      if(!art.multi)break
     }
     this.checkClear()
   }
@@ -453,7 +484,8 @@ export class City{
   tick(dt,keys={}){
     if(this.status!=='play')return
     if(keys.tap)this.nextDir=keys.tap
-    if(keys.act)this.nextAct={button:keys.act,until:this.t+.18}
+    if(Array.isArray(keys.act)){for(const button of keys.act)this.buffer(button)}
+    else if(keys.act)this.buffer(keys.act)
     if(this.freeze>0){this.freeze=down(this.freeze,dt);return}
     const h=this.rin
     this.t+=dt
@@ -466,11 +498,19 @@ export class City{
     this.burst=down(this.burst,dt)
     this.boost=down(this.boost,dt)
     for(const key of ['inv','anim','cd'])h[key]=down(h[key],dt)
-    if(h.anim>0&&!h.contact&&h.anim<h.length*.71)this.contact()
-    if(!h.anim)h.action='idle'
-    if(this.nextAct?.until<this.t)this.nextAct=null
-    const attack=this.nextAct?.button||keys.held
-    if(attack&&(!h.cd||attack==='burst')){this.strike(attack);this.nextAct=null}
+    if(h.anim>0&&!h.contact&&1-h.anim/h.length>=arts[h.action].contact)this.contact()
+    if(!h.anim){
+      h.action='idle'
+      if(h.move&&h.tx!==h.sx)h.face=sign(h.tx-h.sx)
+    }
+    if(this.status!=='play')return
+    if(this.form?.until<this.t)this.form=null
+    while(this.commands[0]?.until<this.t)this.commands.shift()
+    const attack=this.commands[0]?.button||keys.held
+    if(attack&&(!h.cd||attack==='burst')){
+      this.commands.shift()
+      this.strike(attack)
+    }
     if(this.status!=='play')return
     if(h.move){
       h.move=down(h.move,dt)
@@ -480,7 +520,7 @@ export class City{
       if(!h.move)this.arrive()
     }
     if(this.status!=='play')return
-    if(!h.move&&h.cd<=.36){
+    if(!h.move&&!this.planted){
       const dir=this.nextDir||keys.dir
       if(dir)this.move(...dir)
       this.nextDir=null

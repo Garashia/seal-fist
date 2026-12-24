@@ -1,7 +1,8 @@
-import {drawRin} from './rin.js?v=3'
+import {drawRin} from './rin.js?v=4'
 import {drawActor} from './actors.js?v=2'
 import {drawFrame,drawVoid} from './frame.js?v=2'
-import {W,H,cell,bound} from './game.js?v=2'
+import {W,H,cell,bound} from './game.js?v=4'
+import {arts} from './arts.js?v=4'
 
 const {sin,cos,PI,round,floor,min,max,abs,hypot}=Math
 const teal='#52fff2',gold='#ffd15b',red='#ff5767',tau=PI*2
@@ -156,15 +157,118 @@ function features(c,g){
     }
   }
 }
+// The stroke starts at the extended fist or foot. Each arc has its own
+// center, radii, start and end angles, and thickness, in Rin's world units.
+const strikes={
+  punch:{x:35,y:-38},
+  cross:{x:36,y:-25},
+  upper:{x:25,y:-56,arc:[12,-35,58,30,1.32,-1.70,12]},
+  kick:{x:36,y:-36,arc:[24,-16,57,27,-1.44,.16,7]},
+  sweep:{x:40,y:-6,arc:[24,-8,60,10,2.91,-.67,7]},
+  wheel:{x:35,y:-46,arc:[35,-23,64,34,-1.93,.31,12]}
+}
+function crescent(c,arc,p,col){
+  const [x,y,w,h,a,b,size]=arc
+  const front=.86+.14*min(1,p*4),back=p*p
+  // Taper both ends, leaving a thin pearl-white ridge at the leading edge.
+  function ribbon(offset,width,delay,fill){
+    const path=[],inner=[]
+    for(let i=0;i<=24;i++){
+      const s=i/24,angle=a+(b-a)*(back+(front-back)*s-delay)
+      const dx=cos(angle),dy=sin(angle)
+      const weight=sin(PI*s)*(.36+s)*(1-p*.65)
+      const u=x+(w+offset)*dx,v=y+(h+offset)*dy
+      path.push(u,v)
+      inner.push(v-dy*width*weight,u-dx*width*weight)
+    }
+    polygon(c,path.concat(inner.reverse()),fill)
+  }
+  ribbon(4,size+12,.035,col+'40')
+  ribbon(0,size,0,col)
+  ribbon(-1,size*.43,0,'#fffcef')
+  ribbon(5,2,.09,col)
+  ribbon(-size-2,2,.15,col+'be')
+}
+// p is elapsed time since contact divided by the lifetime of this stroke.
+// x and y are the same foot anchor as drawRin, also in the move viewer.
+export function drawStrike(c,{x,y,action,face=1,scale=1,p=0,color}){
+  const s=strikes[action]
+  if(!s||p<0||p>=1)return
+  const col=color||arts[action].color
+  c.save();c.translate(x,y);c.scale(face*scale,scale)
+  c.globalAlpha*=min(1,(1-p)*1.8)
+  if(reduced)p=.08
+  if(s.arc){
+    crescent(c,s.arc,p,col)
+    if(!reduced){
+      const [u,v,w,h,a,b]=s.arc
+      for(let i=0;i<7;i++){
+        const k=a+(b-a)*(.24+i*.102+p*.15)
+        const r=3+p*(i%2?16:9)
+        const j=round(u+cos(k)*(w+r)),m=round(v+sin(k)*(h+r))
+        c.fillStyle=i%3?col:'#fff'
+        c.fillRect(j,m,2,2)
+      }
+    }
+  }else{
+    const deep=action==='cross',start=s.x+p*14,end=arts[action].reach*44-4+min(1,p*4)*5
+    c.save();c.translate(s.x,s.y)
+    if(deep)c.rotate(-.14)
+    const l=start-s.x,r=end-s.x,h=(deep?6:4)*(1-p*.7)
+    polygon(c,[l-6,0,r-8,-h*1.6,r+3,0,r-8,h*1.6],col+'5a')
+    polygon(c,[l,0,r-8,-h,r,0,r-8,h],col)
+    polygon(c,[l,0,r-6,-h*.47,r,0,r-6,h*.47],'#fffce0')
+    for(const d of [-1,1]){
+      polygon(c,[l-16,d*(h+3),r-7,d*h,r-14,d*(h+2)],col)
+      if(deep)polygon(c,[l-6,d*12,r-1,d*5,r-9,d*9],'#fffacb')
+    }
+    c.restore()
+  }
+  if(!reduced&&p<.46){
+    const r=(1-p/.46)*(s.arc?5:3.5)
+    glow(c,s.x,s.y,3*r,col+'9a')
+    c.fillStyle='#fffee2'
+    c.fillRect(s.x-r,s.y-1,2*r,2);c.fillRect(s.x-1,s.y-r,2,2*r)
+  }
+  c.restore()
+}
+// A compact, solid flash reads at the frozen impact frame. Splinters
+// separate afterwards, revealing the stagger or launch beneath them.
+export function drawSpark(c,{x,y,scale=1,p=0,color=arts.punch.color}){
+  if(p<0||p>=1)return
+  c.save();c.translate(x,y);c.scale(scale,scale)
+  c.globalAlpha*=min(1,(1-p)*1.65)
+  if(!reduced){
+    const t=1-(1-p)**2
+    for(let i=0;i<11;i++){
+      const a=i*tau/11+.19,dx=cos(a),dy=sin(a)
+      const r=10+t*(i%2?28:17),b=r-12*(1-p),w=2*(1-p)
+      const u=round(r*dx),v=round(r*dy+8*p*p)
+      polygon(c,[u,v,b*dx-dy*w,b*dy+dx*w,b*dx+dy*w,b*dy-dx*w],i%3?color:'#fff')
+      c.fillStyle=color;c.fillRect(u,v,2,2)
+    }
+  }
+  const flash=reduced?1-p:1-p*3.1
+  if(flash>0){
+    const r=18*flash
+    glow(c,0,0,r*1.65,color+'b5')
+    c.rotate(.28)
+    for(const k of [1,.64]){
+      const l=r*k,w=l*.26
+      polygon(c,[0,-l,w,-w,l,0,w,w,0,l,-w,w,-l,0,-w,-w],k===1?color:'#fff')
+    }
+  }
+  c.restore()
+}
 function effect(c,e){
   const p=1-e.ttl/e.life,x=X(e.x),y=Y(e.y),col=e.color
   c.save()
   c.globalAlpha=min(1,(1-p)*2.3)
   switch(e.type){
     case 'text':{
-      // Leave the sprite visible even when a reward triggers at the top edge.
-      const top=e.y<1.85
-      label(c,bound(x,120,840),top?y+37+p*18:y-46-p*22,e.text,col,19+max(0,6-p*40))
+      // Leave room for high kicks and lift the reward out of the punch arc.
+      const top=e.y<2.25
+      label(c,bound(x,120,840),top?y+37+p*18:y-65-p*20,e.text,col,18+max(0,4-p*30))
       break
     }
     case 'step':ring(c,x,y,7+15*p,gold,2);break
@@ -179,19 +283,22 @@ function effect(c,e){
       ring(c,x,y,6+r*p,'white',2)
       break
     }
-    case 'punch':case 'kick':case 'slash':{
-      const k=e.type==='kick'
+    case 'punch':case 'kick':case 'cross':case 'sweep':case 'upper':case 'wheel':
+      drawStrike(c,{x,y:max(y+11,132),action:e.type,face:e.dir,p,color:col})
+      break
+    case 'slash':{
       c.translate(x,y-19);c.scale(e.dir,1)
       for(let j=0;j<3;j++){
         c.strokeStyle=j===1?'white':col;c.lineWidth=j===1?4:2
         c.beginPath()
         c.moveTo(13+23*p,-14+j*6)
-        c.quadraticCurveTo(48+p*15,-9+j*4,k?58+24*p:47+12*p,k?22-41*p:-6+j*3)
+        c.quadraticCurveTo(48+p*15,-9+j*4,47+12*p,-6+j*3)
         c.stroke()
       }
       break
     }
-    case 'break':case 'hit':
+    case 'hit':drawSpark(c,{x,y:y-12,p,color:col});break
+    case 'break':
       for(let i=0;i<12;i++){
         const a=i*tau/12+p*.6,r=(i%2?45:30)*p+9
         line(c,[x+cos(a)*r*.55,y-10+sin(a)*r*.55,x+cos(a)*r,y-10+sin(a)*r],i%3?col:'white',4*(1-p)+1)
@@ -242,12 +349,19 @@ function person(c,m,t){
   const x=X(m.x),y=Y(m.y)
   const p=m.fly?1-m.fly/.45:m.wind?1-m.wind/(m.type==='guard'?.38:.34):0
   const action=m.fly?'fly':m.wind?'windup':m.stun?'hit':'run'
-  const lift=m.fly?37*sin(p*PI):0
+  const style=m.flyStyle
+  const height=style==='upper'?62:style==='sweep'?10:37
+  const lift=m.fly?min(height,max(10,y-106))*sin(p*PI):0
+  let spin=p
+  if(m.fly&&!reduced){
+    if(style==='wheel')spin=p*2.7
+    if(style==='sweep')spin=.6*min(1,p*2.8)
+  }
   c.save()
   oval(c,x,y+11,human?17:23,5,'#070622a0')
   if(m.fly)c.globalAlpha=(1-p)**.55
   else if(m.flash&&round(m.flash*40)%2)c.globalAlpha=.38
-  drawActor(c,{...m,x,y:y-lift,action,p,t})
+  drawActor(c,{...m,x,y:y-lift,action,p:spin,t})
   if(m.type==='guard'&&m.hp>0){
     c.fillStyle='#160c25';c.fillRect(x-17,y-42,34,7)
     c.fillStyle='#ff6252'
@@ -305,7 +419,7 @@ function hero(c,g,end){
   if(g.burst&&end<0){
     ring(c,x,y-12,35+3*sin(g.t*18),teal,2)
     label(c,x,max(y-55,92),g.burst.toFixed(1)+' s',teal)
-  }else if(h.y>=1.5&&g.t<2.7&&end<0&&!g.trail.length&&!g.seals&&!h.inv){
+  }else if(h.y>=1.5&&g.t<2.7&&end<0&&!g.trail.length&&!g.seals&&!h.inv&&!h.anim&&!g.combo){
     label(c,x,max(y-58+3*sin(g.t*6),92),'1P ▼',gold,15)
   }
   c.restore()

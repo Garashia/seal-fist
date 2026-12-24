@@ -1,16 +1,19 @@
-import {City,STEP,stages} from './game.js?v=2'
-import {createScene,preview} from './scene.js?v=3'
+import {City,STEP,stages} from './game.js?v=4'
+import {createScene,preview} from './scene.js?v=4'
 import {drawActor} from './actors.js?v=2'
-import {drawRin} from './rin.js?v=3'
-import {Sound} from './audio.js?v=3'
-import {createVictory} from './victory.js?v=3'
+import {drawRin} from './rin.js?v=4'
+import {Sound} from './audio.js?v=4'
+import {createVictory} from './victory.js?v=4'
 import {beats} from './beats.js?v=3'
+
+import {arts,canLink,notation,LINK_WINDOW} from './arts.js?v=4'
+import {createDojo} from './dojo.js?v=4'
 
 const $=id=>document.getElementById(id)
 const app=$('cabinet'),draw=createScene($('board')),sound=new Sound()
 function read(key){try{return localStorage.getItem('seal-fist-'+key)}catch{return null}}
 function write(key,value){try{localStorage.setItem('seal-fist-'+key,value)}catch{}}
-const victory=createVictory()
+const victory=createVictory(),dojo=createDojo(name=>sound.fx(name))
 let loopAt=0,record=false
 const fmt=n=>String(n).padStart(7,'0')
 let best=Number(read('best'))||0
@@ -19,7 +22,8 @@ const dirs={left:[-1,0],right:[1,0],up:[0,-1],down:[0,1]}
 const movement={ArrowUp:'up',ArrowDown:'down',ArrowLeft:'left',ArrowRight:'right',KeyW:'up',KeyS:'down',KeyA:'left',KeyD:'right'}
 const attacks={KeyZ:'punch',KeyX:'kick',Space:'burst',KeyJ:'punch',KeyK:'kick',KeyL:'burst'}
 const sticks=new Map(),buttons=new Map(),pad=$('pad')
-let tap,act
+let tap
+const presses=[]
 const last=m=>Array.from(m.values()).at(-1)
 const touch=()=>app.classList.add('touch')
 if(navigator.maxTouchPoints||matchMedia('(pointer:coarse)').matches)touch()
@@ -48,6 +52,17 @@ function hud(){
   put('amount',full?'奥義':g.energy)
   $('shields').hidden=!g.shield
   if(g.shield)put('shields','護 ×'+g.shield)
+  // Keep the advice (especially impending line cuts) readable during a chain.
+  const form=g.form
+  $('route').hidden=!form
+  document.querySelector('.district').hidden=!!form
+  if(form){
+    const art=arts[form.action]
+    put('sequence',notation(form.keys));put('moveName',art.name)
+    $('route').style.setProperty('--art',art.color)
+    $('route').classList.toggle('done',!canLink(form.keys))
+    $('route').querySelector('i').style.transform='scaleX('+Math.max(0,(form.until-g.t)/LINK_WINDOW)+')'
+  }
   const bank=g.banked,threat=g.crossing()
   let tip
   if(g.status==='lose')tip=g.reason
@@ -67,23 +82,24 @@ function hud(){
 }
 function reset(){
   sticks.clear();buttons.clear()
-  tap=act=null;lag=0
-  if(city)city.nextDir=city.nextAct=null
+  tap=null;presses.length=0;lag=0
+  if(city){city.nextDir=null;city.commands.length=0}
   document.querySelectorAll('.press').forEach(b=>b.classList.remove('press'))
 }
 function show(m){
   mode=m;reset()
-  const winning=m==='victory'
+  const winning=m==='victory',practice=m==='dojo'
+  $('dojo').hidden=!practice
   $('cinema').hidden=!winning
   $('winMenu').inert=true
-  const title=m==='title'||m==='select'||(m==='guide'&&!fromPause)
+  const title=practice||m==='title'||m==='select'||(m==='guide'&&!fromPause)
   app.dataset.screen=title?'title':m
   $('title').hidden=!title;$('play').hidden=$('controls').hidden=$('pause').hidden=title
   const dialog=['guide','paused','result','select'].includes(m)
   $('modal').hidden=!dialog
-  $('tools').hidden=dialog||m==='ending'||winning
-  $('shell').inert=dialog||winning
-  $('controls').inert=dialog||m==='ending'||winning
+  $('tools').hidden=dialog||m==='ending'||winning||practice
+  $('shell').inert=dialog||winning||practice
+  $('controls').inert=dialog||m==='ending'||winning||practice
   $('districts').hidden=m!=='select';$('brief').hidden=m!=='paused'
   document.querySelector('.panel').classList.toggle('picker',m==='select')
   $('lesson').hidden=m!=='guide';$('result').hidden=m!=='result'
@@ -207,9 +223,17 @@ $('start').onclick=()=>{firstStage=0;start()}
 $('select').onclick=choose
 $('how').onclick=$('helpAction').onclick=guide
 $('pause').onclick=pause
+function practice(){
+  show('dojo')
+  sound.track('jade')
+  document.activeElement.blur()
+  dojo.restart('sweep')
+}
+$('dojoLink').onclick=practice
+$('leave').onclick=menu
 function setAudio(on){
   sound.enable(on)
-  for(const id of ['audio','winAudio']){
+  for(const id of ['audio','winAudio','dojoAudio']){
     $(id).classList.toggle('mute',!on)
     $(id).setAttribute('aria-label',on?'サウンドを切る':'サウンドを入れる')
   }
@@ -217,7 +241,8 @@ function setAudio(on){
 }
 $('winAudio').append($('audio').firstElementChild.cloneNode(true))
 setAudio(read('sound')!=='0')
-$('winAudio').onclick=$('audio').onclick=()=>setAudio(!sound.enabled)
+$('dojoAudio').append($('audio').firstElementChild.cloneNode(true))
+$('dojoAudio').onclick=$('winAudio').onclick=$('audio').onclick=()=>setAudio(!sound.enabled)
 $('full').hidden=!document.fullscreenEnabled
 $('full').onclick=async()=>{
   try{
@@ -234,13 +259,33 @@ function turn(id,key){
 function action(id,key){
   if(buttons.get(id)===key)return
   buttons.delete(id)
-  if(key){buttons.set(id,key);act=key}
-  for(const b of $('moves').children)b.classList.toggle('press',[...buttons.values()].includes(b.dataset.act))
+  if(key){
+    buttons.set(id,key)
+    if(key==='burst'||presses.length<3)presses.push(key)
+  }
+  const group=mode==='dojo'?'practiceKeys':'moves'
+  for(const b of $(group).children)b.classList.toggle('press',[...buttons.values()].includes(b.dataset.act))
 }
 function keyDown(e){
   if(e.metaKey||e.ctrlKey||e.altKey)return
   const k=e.code
   if(!e.repeat)sound.unlock()
+  if(mode==='dojo'){
+    if(k==='Escape')menu()
+    else if(attacks[k]&&attacks[k]!=='burst'){
+      e.preventDefault()
+      if(!e.repeat)action(k,attacks[k])
+    }else if(movement[k]){
+      e.preventDefault()
+      const list=[...$('forms').children],i=list.indexOf(document.activeElement)
+      const [dx,dy]=dirs[movement[k]]
+      list[i<0?0:(i+dx+dy+list.length)%list.length].focus()
+    }else if((k==='Enter'||k==='Space')&&document.activeElement.tagName!=='BUTTON'){
+      e.preventDefault()
+      if(!e.repeat)($('forms').querySelector('.chosen')||$('forms').firstElementChild).click()
+    }
+    return
+  }
   if(mode==='victory'){
     const key=k==='Enter'||k==='Space'
     if(key||k==='Escape'||movement[k])e.preventDefault()
@@ -314,10 +359,26 @@ pad.onpointerdown=e=>{
   pad.setPointerCapture(e.pointerId);point(e)
 }
 pad.onpointermove=e=>{if(mode==='playing'&&pad.hasPointerCapture(e.pointerId))point(e)}
-for(const el of $('moves').children)el.onpointerdown=e=>{
-  e.preventDefault()
-  if(mode!=='playing')return
-  el.setPointerCapture(e.pointerId);action(e.pointerId,el.dataset.act)
+for(const el of document.querySelectorAll('[data-act]')){
+  // Leave dragging entirely to Pointer Events. A synthesized swipe can
+  // otherwise swallow the next menu tap on touch browsers.
+  el.addEventListener('touchstart',e=>{if(e.cancelable)e.preventDefault()},{passive:false})
+  el.onpointerdown=e=>{
+    e.preventDefault()
+    if(mode!=='playing'&&mode!=='dojo')return
+    el.setPointerCapture(e.pointerId);action(e.pointerId,el.dataset.act)
+  }
+  // A thumb can roll from punch to kick without lifting. Never slide into burst.
+  el.onpointermove=e=>{
+    if(!el.hasPointerCapture(e.pointerId)||!buttons.has(e.pointerId)||el.dataset.act==='burst')return
+    const b=document.elementFromPoint(e.clientX,e.clientY)?.closest('[data-act]')
+    if(b&&b.parentElement===el.parentElement&&b.dataset.act!=='burst')action(e.pointerId,b.dataset.act)
+  }
+  el.onclick=e=>{
+    if(!e.detail&&(mode==='dojo'||mode==='playing')){
+      action('access',el.dataset.act);action('access')
+    }
+  }
 }
 for(const name of ['pointerup','pointercancel','lostpointercapture']){
   addEventListener(name,e=>{turn(e.pointerId,null);action(e.pointerId,null)})
@@ -357,8 +418,8 @@ function frame(ms){
   if(mode==='playing'){
     lag+=dt
     while(lag>=STEP&&city.status==='play'){
-      city.tick(STEP,{dir:dirs[last(sticks)],tap,act,held:last(buttons)})
-      lag-=STEP;tap=act=null
+      city.tick(STEP,{dir:dirs[last(sticks)],tap,act:presses,held:last(buttons)})
+      lag-=STEP;tap=null;presses.length=0
     }
     draw(city);hud()
     if(city.status!=='play'){
@@ -368,6 +429,13 @@ function frame(ms){
         show('ending');end=0
       }else ceremony()
     }
+  }else if(mode==='dojo'){
+    lag+=dt*(dojo.demo&&!presses.length ? .68 : 1)
+    while(lag>=STEP){
+      dojo.tick({act:presses,held:last(buttons)})
+      lag-=STEP;presses.length=0
+    }
+    dojo.draw()
   }else if(mode==='ending'){
     end+=dt;draw(city,end)
     if(end>1.7)defeat()
@@ -382,4 +450,5 @@ function frame(ms){
 }
 menu()
 if(location.hash==='#stages')choose()
+else if(location.hash==='#dojo')practice()
 requestAnimationFrame(frame)

@@ -578,6 +578,54 @@ export class Sound{
         sample('wind',.54,1.5);sample('hat',.057,1.4)
         note('chip',53,.105,.055,-13)
         break
+      // Time the passing air to the extended limb. Contact sounds are
+      // triggered separately so missed blows never get a hit accent.
+      case 'cross':
+        sample('wind',.54,1.75)
+        note('triangle',42,.133,.107,20,.014)
+        break
+      case 'crossHit':
+        sample('thump',.458,.87);sample('clap',.17,1.47)
+        sample('wood',.125,.72,.017)
+        note('bass',36,.17,.128,17)
+        note('string',69,.23,.148,4,.023)
+        break
+      case 'upper':
+        sample('wind',.58,.92)
+        note('chip',50,.085,.056,-15,.031)
+        note('chip',65,.081,.067,-15,.103)
+        break
+      case 'upperHit':
+        sample('thump',.51,1.17);sample('taiko',.32,1.3)
+        sample('clap',.23,1.85,.012)
+        note('chip',74,.123,.121,-17,.015)
+        note('string',81,.39,.136,-5,.084)
+        break
+      case 'sweep':
+        sample('hat',.12,.67)
+        sample('wind',.57,.88)
+        note('chip',39,.143,.069,21,.045)
+        break
+      case 'sweepHit':
+        sample('thump',.46,.84);sample('wood',.192,.53)
+        sample('tom',.22,.81,.061)
+        note('bass',31,.23,.151,23)
+        note('string',57,.23,.138,9,.04)
+        break
+      case 'wheel':
+        // Pivot, then a second, sharper rush as the heel comes round.
+        sample('wind',.44,1.74)
+        sample('wind',.62,1.34,.089)
+        note('triangle',64,.142,.106,-15,.033)
+        note('chip',69,.088,.05,12,.119)
+        break
+      case 'wheelHit':
+        sample('thump',.51,.95);sample('clap',.217,1.12)
+        sample('brass',.153,1.41,.024)
+        note('bass',34,.224,.154,24)
+        note('string',74,.25,.163,8,.016)
+        note('chip',62,.13,.077,12,.093)
+        break
       case 'hit':
         this.chain=chain?(this.chain+1)%5:0
         sample('thump',.41,1+.063*this.chain);sample('clap',.16,1.7)

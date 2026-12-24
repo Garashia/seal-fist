@@ -1,5 +1,5 @@
 import {drawActor} from './actors.js?v=2'
-import {drawRin} from './rin.js?v=3'
+import {drawRin} from './rin.js?v=4'
 import {paintSkyline} from './skyline.js?v=3'
 import {beats,clamp,phase,tally} from './beats.js?v=3'
 

@@ -11,7 +11,7 @@
 <link rel="icon" href="icon.svg">
 <link rel="preload" as="image" href="assets/key.webp">
 <link rel="preload" as="font" type="font/woff" crossorigin href="assets/brush.woff">
-<link rel="stylesheet" href="style.css?v=3">
+<link rel="stylesheet" href="style.css?v=4">
 </head>
 <body>
 <main id="cabinet" data-screen="title">
@@ -29,6 +29,7 @@
       <nav>
         <button id="start" class="primary"><span>ゲームスタート</span></button>
         <button id="select" class="secondary">街区選択</button>
+        <button id="dojoLink" class="secondary">連技道場</button>
         <button id="how" class="secondary">遊び方</button>
       </nav>
       <div class="keyboard-hint"><kbd>ENTER</kbd> 決定 <kbd>↑</kbd><kbd>↓</kbd> 選択</div>
@@ -49,6 +50,7 @@
       <canvas id="board" width="1920" height="840" aria-label="封街拳のゲーム盤。青緑の自陣から線を引いて面積を広げます。"></canvas>
       <div class="bottom bar">
         <div class="district"><span id="stageNum"></span> <b id="stageName"></b><span id="shields" hidden></span></div>
+        <div id="route" hidden><span id="sequence"></span><b id="moveName"></b><i></i></div>
         <div id="tip"></div>
         <div class="energy">気<div class="meter"><b id="ki"></b></div><span id="amount"></span></div>
       </div>
@@ -69,6 +71,35 @@
       <button data-act="burst">奥義</button>
       <button data-act="kick">蹴</button>
       <button data-act="punch">拳</button>
+    </div>
+  </section>
+  <section id="dojo" aria-label="連技道場" hidden>
+    <div id="training">
+      <canvas id="ring" width="1440" height="810" aria-label="楼閣の上で門番を相手に連続技を練習"></canvas>
+      <div id="mist"></div>
+      <div id="dojoTop">
+        <button id="leave">‹ 戻る</button>
+        <div id="lessonTitle">連技道場</div>
+        <button id="dojoAudio" aria-label="サウンドを切る"></button>
+      </div>
+      <div id="sparHud">
+        <strong id="demoMode"></strong>
+        <div id="guardLife">門番<i></i><i></i><i></i><i></i></div>
+      </div>
+      <div id="contactReadout"><span></span><strong></strong></div>
+      <div id="catalog">
+        <div class="selection"><span>演武</span> 技を選んでお手本を見る</div>
+        <div id="forms">
+          <button data-art="sweep"><b>足払い</b><em></em><small>二段で門番を倒す。前列をまとめて払う</small></button>
+          <button data-art="upper"><b>天衝拳</b><em></em><small>一人を打ち上げる。得点と気が多い</small></button>
+          <button data-art="wheel"><b>旋風脚</b><em></em><small>一番遠くまで届く。倒した敵で車を壊す</small></button>
+        </div>
+        <div id="practiceTip">拳と蹴で自由に練習。拳の長押しで三連拳</div>
+        <div id="practiceKeys">
+          <button data-act="punch">拳 <kbd>Z</kbd></button>
+          <button data-act="kick">蹴 <kbd>X</kbd></button>
+        </div>
+      </div>
     </div>
   </section>
   <section id="cinema" aria-label="街区制圧" hidden>
@@ -122,7 +153,7 @@
         </div>
         <p><b>横断</b>　車も龍も線を切る。線が切れるか被弾すると、体力1と未確定の得点・気を失う。赤い秒数は車が線に届くまでの時間。</p>
         <p><b>倍率</b>　線が5マスで2倍、9マスで3倍。自陣へ戻ると確定。</p>
-        <p><b>拳</b> は近距離で連打。<b>蹴り</b> は遠くまで届き、倒した敵で車両を壊せる。門番は拳か囲い込みなら合計2回で倒せる。</p>
+        <p><b>連続技</b>　拳→蹴は足払い、拳→拳→蹴は旋風脚。拳の長押しで打ち上げる三連拳。蹴り単発と旋風脚は倒した敵で車を壊せる。タイトルの「連技道場」で試そう。</p>
         <p><b>奥義</b>　気が満タンで周囲を一掃。敵と車両が2.8秒止まる。</p>
         <p><b>仕掛け</b>　緑の護符は囲って獲得。車の線切りだけを1回防ぐ。稲妻で加速、月で転移、信号で通行車線を切り替える。</p>
         <div class="cheat">移動　↑↓←→ または WASD　／　拳 Z　蹴 X　奥義 Space</div>
@@ -136,6 +167,6 @@
     </section>
   </div>
 </main>
-<script src="main.js?v=3" type="module"></script>
+<script src="main.js?v=4" type="module"></script>
 </body>
 </html>
