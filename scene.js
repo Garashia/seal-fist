@@ -1,7 +1,7 @@
 import {drawRin} from './rin.js'
-import {drawActor} from './actors.js'
-import {drawFrame} from './frame.js'
-import {W,H,cell,bound} from './game.js'
+import {drawActor} from './actors.js?v=2'
+import {drawFrame,drawVoid} from './frame.js?v=2'
+import {W,H,cell,bound} from './game.js?v=2'
 
 const {sin,cos,PI,round,floor,min,max,abs,hypot}=Math
 const teal='#52fff2',gold='#ffd15b',red='#ff5767',tau=PI*2
@@ -36,13 +36,21 @@ function label(c,x,y,str,col,size=17){
 function pave(c,g){
   drawFrame(c,g.stage)
   c.save()
-  c.beginPath();c.rect(62,90,836,396);c.clip()
+  if(g.cfg.rows)drawVoid(c,g.stage)
+  c.beginPath()
+  for(let i=0;i<g.board.length;i++){
+    if(g.board[i]!==3)c.rect(62+i%W*44,90+floor(i/W)*36,44,36)
+  }
+  c.clip()
   c.fillStyle='#08746d';c.fillRect(62,90,836,396)
   if(mural.naturalWidth)c.drawImage(mural,62,90,836,396)
-  const stone=[['#242646','#292b4e'],['#153450','#1b3b59'],['#392141','#422548']][g.stage]
+  const stone=[['#242646','#292b4e'],['#153450','#1b3b59'],['#392141','#422548'],
+    ['#14333c','#1a3b42'],['#1e2251','#282c59'],['#252546','#2f3053'],
+    ['#432237','#512a39'],['#272039','#352a41']][g.stage]
   for(let j=0;j<H;j++){
     const road=g.roads.find(l=>l.y===j)
     for(let i=0;i<W;i++){
+      if(g.board[cell(i,j)]===3)continue
       const x=62+i*44,y=90+j*36
       if(!g.owned(i,j)){
         c.fillStyle='#13142c';c.fillRect(x,y,44,36)
@@ -74,15 +82,79 @@ function pave(c,g){
     if(!g.owned(i,j))continue
     const x=62+i*44,y=90+j*36
     for(const [dx,dy] of [[0,1],[0,-1],[1,0],[-1,0]]){
-      const outside=i+dx<0||i+dx>=W||j+dy<0||j+dy>=H
+      const outside=i+dx<0||i+dx>=W||j+dy<0||j+dy>=H||g.board[cell(i+dx,j+dy)]===3
       if(!outside&&g.owned(i+dx,j+dy))continue
       const a=x+(dx===1?44:0),b=y+(dy===1?36:0)
       const edge=[a,b,a+44*abs(dy),b+36*abs(dx)]
       if(!outside)line(c,edge,'#00ded344',8)
-      line(c,edge,outside?'#60f0dc':teal,outside?3:2)
+      line(c,edge,outside&&g.cfg.rows?'#ffcb67':outside?'#60f0dc':teal,outside?4:2)
     }
   }
   c.restore()
+}
+const pink='#ff75c4',lime='#a2ff76'
+function polygon(c,points,col){
+  c.beginPath()
+  for(let i=0;i<points.length;i+=2)c.lineTo(points[i],points[i+1])
+  c.closePath();c.fillStyle=col;c.fill()
+}
+function features(c,g){
+  const t=reduced?0:g.t,beat=sin(t*5)
+  if(g.cfg.pads)for(const road of g.roads){
+    const on=g.active(road),col=road.group?pink:gold,y=Y(road.y)
+    for(let i=1;i<W-1;i++){
+      const tile=g.board[cell(i,road.y)]
+      if(tile===1||tile===3)continue
+      const x=X(i)
+      c.fillStyle=on?col+'22':'#0a0d20af'
+      c.fillRect(x-22,y-18,44,36)
+      c.fillStyle=on?col:'#586278'
+      if(on){
+        c.fillRect(x-22,y-17,44,2);c.fillRect(x-22,y+15,44,2)
+      }else{
+        c.fillRect(x-4,y-4,3,8);c.fillRect(x+1,y-4,3,8)
+      }
+    }
+  }
+  for(const [i,j] of g.cfg.jade||[]){
+    if(g.owned(i,j))continue
+    const x=X(i),y=Y(j)+round(beat*2)
+    glow(c,x,y,24,'#89fe555c')
+    polygon(c,[x-12,y-10,x,y-14,x+12,y-10,x+11,y+4,x,y+14,x-11,y+4],lime)
+    polygon(c,[x-9,y-8,x,y-11,x+9,y-8,x+8,y+3,x,y+10,x-8,y+3],'#034b37')
+    polygon(c,[x,y-8,x+5,y-1,x,y+6,x-5,y-1],'#d7ff83')
+    c.fillStyle='#fff';c.fillRect(x-8,y-10,6,2);c.fillRect(x-1,y-3,2,5)
+  }
+  for(const [i,j] of g.cfg.boost||[]){
+    const x=X(i),y=Y(j)
+    c.fillStyle='#09254b';c.fillRect(x-16,y-14,32,28)
+    line(c,[x-13,y-7,x-13,y-11,x+13,y-11,x+13,y-7],'#4fdfff',2)
+    line(c,[x-13,y+7,x-13,y+11,x+13,y+11,x+13,y+7],'#4fdfff',2)
+    glow(c,x,y,22,'#2496ff88')
+    polygon(c,[x-1,y-10,x+8,y-10,x+2,y-2,x+8,y-2,x-5,y+11,x-1,y+2,x-8,y+2],beat<0?'#6fe9ff':'#d4ffff')
+  }
+  for(const [i,j] of g.cfg.warp||[]){
+    const x=X(i),y=Y(j)
+    glow(c,x,y,28,'#da6cffaa')
+    oval(c,x,y,16,16,'#361857')
+    ring(c,x,y,15,'#e7a3ff',2)
+    oval(c,x,y,10,10,'#fff5ce')
+    oval(c,x+4,y-3,9,9,'#361857')
+    for(let k=0;k<3;k++){
+      c.fillStyle='#fff'
+      c.fillRect(round(x+16*cos(t*2+k*tau/3))-1,round(y+16*sin(t*2+k*tau/3))-1,3,3)
+    }
+  }
+  for(const [i,j] of g.cfg.pads||[]){
+    const x=X(i),y=Y(j)
+    c.fillStyle='#090e21';c.fillRect(x-19,y-13,38,26)
+    c.strokeStyle=g.signal?pink:gold;c.lineWidth=2;c.strokeRect(x-18,y-12,36,24)
+    for(const k of [0,1]){
+      const a=x+(k?8:-8),col=k?pink:gold
+      oval(c,a,y,6,6,g.signal===k?col:col+'45')
+      if(g.signal===k){glow(c,a,y,12,col+'aa');c.fillStyle='white';c.fillRect(a-3,y-3,3,3)}
+    }
+  }
 }
 function effect(c,e){
   const p=1-e.ttl/e.life,x=X(e.x),y=Y(e.y),col=e.color
@@ -132,8 +204,9 @@ function trail(c,g){
   if(!g.trail.length&&!h.move)return
   if(!g.trail.length&&g.owned(h.tx,h.ty))return
   const path=[xy(g.home),...g.trail.map(xy),[X(h.x),Y(h.y)]]
-  const d=g.dragon
-  const danger=!g.burst&&!h.inv&&path.slice(1).some(([x,y])=>hypot(X(d.x)-x,Y(d.y)-y)<78)
+  const warning=g.crossing()
+  const danger=!g.burst&&!h.inv&&((warning&&!g.shield)||[g.dragon,g.twin].some(d=>
+    d&&path.slice(1).some(([x,y])=>hypot(X(d.x)-x,Y(d.y)-y)<78)))
   const color=danger?red:gold
   c.save();c.lineJoin='round';c.lineCap='round'
   line(c,path.flat(),color+'35',18)
@@ -143,20 +216,26 @@ function trail(c,g){
     c.fillStyle=color;c.fillRect(x-6,y-6,12,12)
     c.fillStyle='#fff8ec';c.fillRect(x-3,y-3,6,6)
   }
+  if(warning){
+    const {i,eta,c:car}=warning,[x,y]=xy(i),ink=g.shield?lime:red
+    line(c,[x,y,X(car.x),y],ink+'5e',12)
+    ring(c,x,y,12+eta*8,ink,3)
+    label(c,x,y-18,g.shield?'護':eta.toFixed(1)+'s',ink,16)
+  }
   c.restore()
 }
-function fire(c,g){
+function fire(c,g,d,tail,cold=false){
   const t=g.t
-  for(let i=g.tail.length-1;i>=0;i--){
-    const node=g.tail[i],r=11-i*.7,x=X(node.x),y=Y(node.y)+sin(i*.7+t*12)*3
-    oval(c,x,y,r*1.5,r*1.5,'#fc274868')
-    oval(c,x,y,r,r,i<4?'#ff8c20':'#ff4734')
-    oval(c,x,y,r*.54,r*.6,'#ffe674')
+  for(let i=tail.length-1;i>=0;i--){
+    const node=tail[i],r=11-i*.7,x=X(node.x),y=Y(node.y)+sin(i*.7+t*12)*3
+    oval(c,x,y,r*1.5,r*1.5,cold?'#553efe80':'#fc274868')
+    oval(c,x,y,r,r,cold?'#4bb3ff':i<4?'#ff8c20':'#ff4734')
+    oval(c,x,y,r*.54,r*.6,cold?'#bcf1ff':'#ffe674')
     if(i%2){
-      c.fillStyle='#ffb150';c.fillRect(x+5*sin(i+t*6),y-10-12*(t*2+i*.7)%12,2,3)
+      c.fillStyle=cold?'#a0eeff':'#ffb150';c.fillRect(x+5*sin(i+t*6),y-10-12*(t*2+i*.7)%12,2,3)
     }
   }
-  glow(c,X(g.dragon.x),Y(g.dragon.y),46,'#ff482778')
+  glow(c,X(d.x),Y(d.y),46,cold?'#267fff94':'#ff482778')
 }
 function person(c,m,t){
   const human=m.type==='guard'||m.type==='thug'
@@ -198,6 +277,17 @@ function hero(c,g,end){
   c.strokeStyle=g.burst?gold:teal;c.lineWidth=2
   c.beginPath();c.ellipse(x,y+10,21,7,0,0,tau);c.stroke()
   if(h.inv&&end<0&&Math.floor(h.inv*12)%2)c.globalAlpha=.62
+  if(g.boost){
+    glow(c,x,y,29,'#1685ff99')
+    for(let k=0;k<4;k++){
+      const a=x+14*(k%2?1:-1),b=y-((g.t*90+k*5)%22)
+      line(c,[a,b,a,b-9],'#6adfff',2)
+    }
+  }
+  if(g.shield){
+    c.strokeStyle=lime;c.lineWidth=2
+    c.beginPath();c.ellipse(x,y+10,25,10,0,0,tau);c.stroke()
+  }
   drawRin(c,{x,y:max(y+11,132),t:g.t+max(end,0),action,p,walk:h.walk,face:h.face})
   if(g.burst&&end<0){
     ring(c,x,y-12,35+3*sin(g.t*18),teal,2)
@@ -226,10 +316,15 @@ export function createScene(canvas){
     c.imageSmoothingEnabled=false
     if(shake)c.drawImage(cache,0,73,960,420)
     const t=g.t
+    features(c,g)
     for(const lane of g.roads){
       const x=lane.dir>0?50:910,y=Y(lane.y)
+      if(!g.active(lane)){
+        label(c,x,y+5,'Ⅱ','#b7bacb',16)
+        continue
+      }
       const alert=lane.wait<1.4
-      const color=alert&&sin(t*22)>0?'#fff':alert?red:gold
+      const color=alert&&sin(t*22)>0?'#fff':alert?red:lane.group?pink:gold
       for(let i=0;i<2;i++){
         const a=x+lane.dir*(i*6-4)
         line(c,[a-4*lane.dir,y-6,a+2*lane.dir,y,a-4*lane.dir,y+6],color,3)
@@ -238,13 +333,16 @@ export function createScene(canvas){
     }
     for(const e of g.effects)if(e.type==='tile'||e.type==='step')effect(c,e)
     trail(c,g)
-    fire(c,g)
+    fire(c,g,g.dragon,g.tail)
+    if(g.twin)fire(c,g,g.twin,g.iceTail,true)
     for(const m of [...g.cars,...g.men].sort((a,b)=>a.y-b.y)){
       c.save()
-      if(m.v&&(m.x<.5||m.x>W-1.5||g.owned(m.x,m.y)))c.globalAlpha=.33
+      if(m.v&&!g.active(m))c.globalAlpha=.18
+      else if(m.v&&(m.x<.5||m.x>W-1.5||g.owned(m.x,m.y)||g.board[cell(m.x,m.y)]===3))c.globalAlpha=.38
       person(c,m,t);c.restore()
     }
     drawActor(c,{...g.dragon,type:'dragon',x:X(g.dragon.x),y:Y(g.dragon.y),t})
+    if(g.twin)drawActor(c,{...g.twin,type:'dragon',ice:true,x:X(g.twin.x),y:Y(g.twin.y),t})
     if(g.burst){c.fillStyle='#4bbcff25';c.fillRect(62,90,836,396)}
     hero(c,g,end)
     if(end<=.18){
@@ -261,4 +359,14 @@ export function createScene(canvas){
     }
     if(g.combo>1&&end<0)label(c,810,144,g.combo+' HIT!',gold,24)
   }
+}
+
+// Reuse the actual terrain and item painter for the district selector.
+export function preview(canvas,g){
+  const c=canvas.getContext('2d')
+  canvas.width=480;canvas.height=210
+  c.setTransform(.5,0,0,.5,0,-36.5)
+  const paint=()=>{pave(c,g);features(c,g)}
+  paint()
+  if(!mural.complete)mural.addEventListener('load',paint,{once:true})
 }

@@ -18,23 +18,25 @@ function step(g,key,held){
 function walk(g,path,held){
   for(const key of path)step(g,key,held)
 }
-function training(){
-  const g=new City()
+function training(stage=0){
+  const g=new City(stage)
   g.men=[];g.cars=[];g.roads=[];g.spawn=Infinity
   g.dragon.vx=g.dragon.vy=0
+  if(g.twin)g.twin.vx=g.twin.vy=0
   g.sounds=[];g.fx=k=>g.sounds.push(k)
   return g
 }
 function checkBoard(g){
-  const counts=[0,0,0]
+  const counts=[0,0,0,0]
   for(const tile of g.board)counts[tile]++
-  assert.equal(counts[1],W*H-AREA+g.claimed)
+  assert.equal(counts[1],W*H-counts[3]-g.area+g.claimed)
   assert.equal(counts[2],g.trail.length)
-  assert.equal(counts[0],AREA-g.claimed-g.trail.length)
-  assert.equal(g.percent,Math.floor(100*g.claimed/AREA))
+  assert.equal(counts[0],g.area-g.claimed-g.trail.length)
+  assert.equal(g.percent,Math.floor(100*g.claimed/g.area))
   assert.ok(g.trail.every(i=>g.board[i]===2))
   assert.equal(new Set(g.trail).size,g.trail.length)
   assert.ok(g.rin.x>=0&&g.rin.x<W&&g.rin.y>=0&&g.rin.y<H)
+  assert.notEqual(g.board[cell(g.rin.x,g.rin.y)],3)
   assert.ok(g.energy>=0&&g.energy<=100)
 }
 
@@ -47,6 +49,35 @@ test('a cut keeps only the region connected to the dragon open',()=>{
   assert.ok(a.every(i=>i%W<=4))
   assert.ok(b.every(i=>i%W>=4))
   assert.equal(new Set([...a,...b]).size,AREA)
+})
+
+test('new districts have distinct outlines, connected unclaimed land and unreachable void tiles',()=>{
+  const shapes=new Set()
+  for(let i=3;i<stages.length;i++){
+    const g=training(i)
+    const shape=Array.from(g.board,v=>+(v===3)).join('')
+    assert.ok(shape.includes('1'))
+    assert.ok(!shapes.has(shape),g.cfg.name)
+    shapes.add(shape)
+    assert.equal(g.board[g.home],1)
+    assert.equal(g.board[cell(g.dragon.x,g.dragon.y)],0)
+    assert.ok(g.area>0&&g.area<AREA)
+    assert.deepEqual(fill(g.board,cell(g.dragon.x,g.dragon.y)),[])
+    // Check the entire contour, including concave corners and holes.
+    for(let j=0;j<g.board.length;j++){
+      if(g.board[j]===3)continue
+      const x=j%W,y=Math.floor(j/W)
+      for(const [dx,dy] of Object.values(dirs)){
+        if(x+dx<0||x+dx>=W||y+dy<0||y+dy>=H)continue
+        if(g.board[cell(x+dx,y+dy)]!==3)continue
+        assert.equal(g.board[j],1)
+        Object.assign(g.rin,{x,y})
+        g.move(dx,dy)
+        assert.equal(g.rin.move,0,g.cfg.name)
+      }
+    }
+    checkBoard(g)
+  }
 })
 
 test('a turn can be buffered, but a tap cannot cross an older segment or leave the map',()=>{
@@ -199,6 +230,168 @@ test('crossing vehicles damage exposed Rin once, erase unbanked rewards and leav
   checkBoard(g)
 })
 
+test('scooters and carts cut a distant trail from either direction and only erase pending rewards',()=>{
+  for(const kind of [1,2])for(const dir of [-1,1]){
+    const g=training()
+    walk(g,'URD')
+    const banked=[g.score,g.energy,g.claimed]
+    walk(g,'UUUUUU')
+    g.man('thug',11,4,-1)
+    frames(g,16,{held:'punch'})
+    assert.ok(g.pending&&g.stored)
+    assert.equal(g.board[cell(10,7)],2)
+    assert.deepEqual([g.rin.x,g.rin.y],[10,4])
+    g.vehicle({y:7,dir,kind,v:4},10-2*dir)
+    const warning=g.crossing()
+    assert.equal(warning.i,cell(10,7))
+    assert.equal(warning.eta,(2-g.cars[0].r)/4)
+    frames(g,65)
+    assert.equal(g.hp,4)
+    assert.equal(g.crossing(),null)
+    assert.match(g.reason,/線/)
+    assert.ok(g.sounds.includes('cut'))
+    assert.equal(g.sounds.filter(s=>s==='hurt').length,1)
+    assert.deepEqual([g.rin.x,g.rin.y],[10,9])
+    assert.equal(g.pending+g.stored+g.trail.length,0)
+    assert.deepEqual([g.score,g.energy,g.claimed],banked)
+    checkBoard(g)
+  }
+})
+
+test('a jade charm is collected only after closure and absorbs exactly one remote cut',()=>{
+  const g=training(3)
+  walk(g,'UULL')
+  assert.equal(g.shield,0)
+  // The charm at (8,9) is inside the loop, not directly on the path.
+  walk(g,'DD')
+  assert.equal(g.shield,1)
+  assert.equal(g.board[cell(8,9)],1)
+  walk(g,'UUUUU')
+  const trail=g.trail.slice()
+  assert.ok(trail.includes(cell(7,7)))
+  g.vehicle({y:7,dir:1,kind:1,v:3},7)
+  g.tick(STEP)
+  assert.equal(g.cars.length,0)
+  assert.equal(g.shield,0)
+  assert.equal(g.hp,5)
+  assert.deepEqual(g.trail,trail)
+  g.vehicle({y:7,dir:-1,kind:2,v:4},7)
+  g.tick(STEP)
+  assert.equal(g.hp,4)
+  assert.equal(g.trail.length,0)
+  checkBoard(g)
+})
+
+test('a charm cannot block a vehicle hitting Rin directly',()=>{
+  const g=training(3)
+  walk(g,'ULD')
+  assert.equal(g.shield,1)
+  walk(g,'UU')
+  g.vehicle({y:8,dir:1,kind:1,v:3},8)
+  g.tick(STEP)
+  assert.equal(g.shield,1)
+  assert.equal(g.hp,4)
+  checkBoard(g)
+})
+
+test('a lightning tile speeds up the following moves temporarily',()=>{
+  const g=training(4)
+  step(g,'U')
+  assert.ok(g.boost>0)
+  const duration=g.rin.duration
+  step(g,'U')
+  assert.ok(g.rin.duration<duration)
+  frames(g,160)
+  assert.equal(g.boost,0)
+  step(g,'U')
+  assert.equal(g.rin.duration,duration)
+  checkBoard(g)
+})
+
+test('the moon gate banks the line before moving Rin, updates home and works both ways',()=>{
+  const g=training(5)
+  walk(g,'URRD')
+  assert.equal(g.trail.length,0)
+  assert.equal(g.claimed,3)
+  assert.deepEqual([g.rin.x,g.rin.y],[12,0])
+  assert.equal(g.home,cell(12,0))
+  frames(g,40)
+  assert.equal(g.sounds.filter(s=>s==='warp').length,1)
+  walk(g,'RL')
+  assert.deepEqual([g.rin.x,g.rin.y],[6,10])
+  assert.equal(g.home,cell(6,10))
+  checkBoard(g)
+})
+
+test('signal pads exchange moving traffic and paused lanes, including their spawn timers',()=>{
+  const g=new City(6)
+  const a=g.cars[0],b=g.cars[1],x=a.x,z=b.x
+  const first=g.roads[0],second=g.roads[1],wait=second.wait
+  frames(g,30)
+  assert.notEqual(a.x,x)
+  assert.equal(b.x,z)
+  assert.equal(second.wait,wait)
+  walk(g,'LL')
+  assert.equal(g.signal,1)
+  const stopped=a.x,left=first.wait
+  frames(g,30)
+  assert.equal(a.x,stopped)
+  assert.equal(first.wait,left)
+  assert.notEqual(b.x,z)
+  assert.ok(second.wait<wait)
+  walk(g,'RL')
+  assert.equal(g.signal,0)
+  checkBoard(g)
+})
+
+test('a stopped lane is harmless to both Rin and her line',()=>{
+  const g=training(6)
+  g.vehicle({y:8,dir:1,group:1,kind:1,v:4},9)
+  walk(g,'UUUU')
+  assert.equal(g.hp,5)
+  assert.equal(g.trail.length,4)
+  assert.equal(g.cars[0].x,9)
+  assert.equal(g.crossing(),null)
+  checkBoard(g)
+})
+
+test('crossing banked territory, a retracted line or an unrelated lane does not cut the remaining line',()=>{
+  const g=training()
+  walk(g,'URDUUUUUD')
+  assert.equal(g.board[cell(10,9)],1)
+  assert.equal(g.board[cell(10,5)],0)
+  const trail=g.trail.slice()
+  assert.equal(trail.length,3)
+  for(const y of [9,5,2])g.vehicle({y,dir:1,kind:1,v:4},8)
+  frames(g,120)
+  assert.equal(g.hp,5)
+  assert.deepEqual(g.trail,trail)
+  checkBoard(g)
+})
+
+test('time stop, recovery and destroyed vehicles protect a distant line',()=>{
+  for(const protection of ['burst','recovery','smashed']){
+    const g=training()
+    walk(g,'UUUUUU')
+    g.vehicle({y:9,dir:1,kind:1,v:4},7)
+    if(protection==='burst'){
+      g.charge(100)
+      g.tick(STEP,{act:'burst'})
+    }else if(protection==='recovery')g.rin.inv=1
+    else g.smash(g.cars[0])
+    frames(g,90)
+    assert.equal(g.hp,5)
+    assert.equal(g.trail.length,6)
+    if(protection==='burst'){
+      assert.equal(g.cars[0].x,7)
+      frames(g,320)
+      assert.equal(g.hp,4)
+      assert.equal(g.trail.length,0)
+    }
+    checkBoard(g)
+  }
+})
+
 test('the dragon can break the line away from Rin',()=>{
   const g=training()
   walk(g,'UUUU')
@@ -207,6 +400,46 @@ test('the dragon can break the line away from Rin',()=>{
   assert.equal(g.hp,4)
   assert.equal(g.trail.length,0)
   assert.equal(g.rin.y,H-1)
+  checkBoard(g)
+})
+
+test('a cut separating the two dragons only claims the drawn cells',()=>{
+  const g=training(5)
+  walk(g,'U'.repeat(H-1))
+  assert.equal(g.claimed,H-2)
+  assert.equal(g.board[cell(g.twin.x,g.twin.y)],0)
+  assert.equal(g.board[cell(g.dragon.x,g.dragon.y)],0)
+  for(let y=1;y<H-1;y++)assert.equal(g.board[cell(4,y)],1)
+  checkBoard(g)
+})
+
+test('the ice dragon also cuts a distant line and ignores vehicle charms',()=>{
+  const g=training(5)
+  walk(g,'UUUU')
+  g.shield=1
+  Object.assign(g.twin,{x:4.51,y:9,vx:-1})
+  frames(g,2)
+  assert.equal(g.hp,4)
+  assert.equal(g.shield,1)
+  assert.match(g.reason,/氷龍/)
+  assert.equal(g.trail.length,0)
+  checkBoard(g)
+})
+
+test('crossing both dragons during a burst preserves two valid flood origins',()=>{
+  const g=training(5)
+  Object.assign(g.twin,{x:4,y:7,vx:1})
+  Object.assign(g.dragon,{x:4,y:4,vx:-1})
+  g.charge(100)
+  g.tick(STEP,{act:'burst'})
+  walk(g,'UUUUUUU')
+  assert.equal(g.twin.x,4)
+  assert.equal(g.dragon.x,4)
+  walk(g,'UUU')
+  assert.ok(g.burst>0)
+  assert.equal(g.board[cell(g.twin.x,g.twin.y)],0)
+  assert.equal(g.board[cell(g.dragon.x,g.dragon.y)],0)
+  assert.equal(g.trail.length,0)
   checkBoard(g)
 })
 
@@ -282,9 +515,14 @@ test('timeout and loss of the final life are terminal',()=>{
 // Ordinary game inputs only. No board, timer, enemy or meter changes.
 test('a reproducible route clears all districts with score carried across stages',()=>{
   const routes=[
-    ['U10 D4 ! R9','punch',0],
-    ['L3 U10 D6 !','kick',216],
-    ['U10 L4 ! D10','punch',216],
+    ['L1 U10','punch',336],
+    ['L3 U10 D5 !','kick',240],
+    ['L5 U10 D6 !','punch',336],
+    ['R4 U1 R2 U1 R2 U1 R1 U2 L18 R9 ! D5','punch',0],
+    ['R2 U10 D3 !','kick',336],
+    ['U10 R3 D3 R11 D3 ! L14','punch',0],
+    ['L4 U3 L5 U2 R18 L8 ! D5','punch',336],
+    ['U10 L5 ! D10','punch',288],
   ]
   assert.equal(routes.length,stages.length)
   let score=0

@@ -4,14 +4,14 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
 <meta name="theme-color" content="#080b20">
-<meta name="description" content="線を引き、バイクをかわし、拳で街を取り戻せ。陣取りカンフーアクション『封街拳』。キーボード・タッチ対応。">
+<meta name="description" content="車と二頭の龍から線を守り、全8街区を制圧せよ。陣取りカンフーアクション『封街拳』。キーボード・タッチ対応。">
 <meta property="og:title" content="封街拳 ｜ SEAL FIST">
 <meta property="og:image" content="https://garashia.github.io/seal-fist/assets/key.webp">
 <title>封街拳 ｜ SEAL FIST</title>
 <link rel="icon" href="icon.svg">
 <link rel="preload" as="image" href="assets/key.webp">
 <link rel="preload" as="font" type="font/woff" crossorigin href="assets/brush.woff">
-<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="style.css?v=2">
 </head>
 <body>
 <main id="cabinet" data-screen="title">
@@ -28,6 +28,7 @@
       </div>
       <nav>
         <button id="start" class="primary"><span>ゲームスタート</span></button>
+        <button id="select" class="secondary">街区選択</button>
         <button id="how" class="secondary">遊び方</button>
       </nav>
       <div class="keyboard-hint"><kbd>ENTER</kbd> 決定 <kbd>↑</kbd><kbd>↓</kbd> 選択</div>
@@ -47,7 +48,7 @@
       </div>
       <canvas id="board" width="1920" height="840" aria-label="封街拳のゲーム盤。青緑の自陣から線を引いて面積を広げます。"></canvas>
       <div class="bottom bar">
-        <div class="district"><span id="stageNum"></span> <b id="stageName"></b></div>
+        <div class="district"><span id="stageNum"></span> <b id="stageName"></b><span id="shields" hidden></span></div>
         <div id="tip"></div>
         <div class="energy">気<div class="meter"><b id="ki"></b></div><span id="amount"></span></div>
       </div>
@@ -73,15 +74,18 @@
   <div id="modal" hidden>
     <section class="panel" role="dialog" aria-modal="true" aria-labelledby="heading">
       <div id="eyebrow"></div><h2 id="heading"></h2>
+      <div id="districts" hidden></div>
+      <div id="brief" hidden></div>
       <div id="lesson" hidden>
         <div class="demo">
           <canvas width="376" height="204" id="sample"></canvas>
-          <div><strong>青緑の自陣に戻って囲め</strong><p>炎龍がいない側を制圧。目標の面積を取り、赤い門番を全員倒そう。</p></div>
+          <div><strong>青緑の自陣に戻って囲め</strong><p>龍がいない区画を制圧。目標の面積を取り、赤い門番を全員倒そう。6面からは氷龍も出る。</p></div>
         </div>
-        <p><b>横断</b>　車両をよけろ。炎龍に線を切られたり、被弾すると、引きかけの線と未確定の得点・気を失う。</p>
+        <p><b>横断</b>　車も龍も線を切る。線が切れるか被弾すると、体力1と未確定の得点・気を失う。赤い秒数は車が線に届くまでの時間。</p>
         <p><b>倍率</b>　線が5マスで2倍、9マスで3倍。自陣へ戻ると確定。</p>
         <p><b>拳</b> は近距離で連打。<b>蹴り</b> は遠くまで届き、倒した敵で車両を壊せる。門番は拳か囲い込みなら合計2回で倒せる。</p>
         <p><b>奥義</b>　気が満タンで周囲を一掃。敵と車両が2.8秒止まる。</p>
+        <p><b>仕掛け</b>　緑の護符は囲って獲得。車の線切りだけを1回防ぐ。稲妻で加速、月で転移、信号で通行車線を切り替える。</p>
         <div class="cheat">移動　↑↓←→ または WASD　／　拳 Z　蹴 X　奥義 Space</div>
       </div>
       <div id="result" hidden></div>
@@ -93,6 +97,6 @@
     </section>
   </div>
 </main>
-<script src="main.js" type="module"></script>
+<script src="main.js?v=2" type="module"></script>
 </body>
 </html>

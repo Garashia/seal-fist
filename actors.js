@@ -378,12 +378,12 @@ function dragon(d,a){
 }
 
 const poses=new Map()
-export function drawActor(c,{type,x,y,face=1,t=0,p=0,action='run',scale=1}){
+export function drawActor(c,{type,x,y,ice=false,face=1,t=0,p=0,action='run',scale=1}){
   const human=type==='thug'||type==='guard',striking=human&&action!=='run'&&action!=='idle'
   const count=striking?10:12
   const speed=type==='thug'?1.82:type==='guard'?1.36:type==='dragon'?1.27:type==='cart'?1.15:1.6
   const frame=striking?min(count-1,max(0,floor(p*count))):floor(t*speed*count)%count
-  const id=type+':'+(human?action:'')+':'+frame
+  const id=(ice?'ice':type)+':'+(human?action:'')+':'+frame
   let s=poses.get(id)
   if(!s){
     s=document.createElement('canvas')
@@ -398,6 +398,15 @@ export function drawActor(c,{type,x,y,face=1,t=0,p=0,action='run',scale=1}){
       else if(human)fighter(d,type==='guard',a,action,frame/(count-1))
     })
     d.outline()
+    if(ice){
+      // Exchange the warm and cool channels once per cached pose.
+      const a=img.data
+      for(let i=0;i<a.length;i+=4)if(a[i+3]){
+        const warm=a[i]
+        a[i]=a[i+2];a[i+2]=warm
+        a[i+1]=a[i+1]*.72+warm*.3
+      }
+    }
     g.putImageData(img,0,0)
     poses.set(id,s)
   }

@@ -8,7 +8,22 @@ const schemes=[
    signs:[['九龍','#1ea3ee','#9ffaff'],['水門','#eb459c','#ffb798']]},
   {sky:['#18112f','#412053','#742844'], roof:['#251531','#49204a','#813858','#be5968'], wood:['#351333','#74203b','#bd3752'],
    metal:['#7a4540','#ce7b3d','#ffce60'], lamp:['#8d1a36','#ca352a','#fc6e27','#ffad37','#ffe893'],
-   signs:[['天龍','#ef6818','#ffe893'],['龍拳','#f02d58','#ffbf83']]}
+   signs:[['天龍','#ef6818','#ffe893'],['龍拳','#f02d58','#ffbf83']]},
+  {sky:['#061729','#0c3e3e','#244840'], roof:['#0d1d29','#17413f','#327263','#689872'], wood:['#102638','#264348','#406966'],
+   metal:['#456853','#8aae6c','#fce68e'], lamp:['#086059','#17946a','#55cf79','#bbeb87','#fffca7'],
+   signs:[['翠玉','#3cd095','#c0ffe4'],['竹林','#6fb342','#f6fe8f']]},
+  {sky:['#091128','#152059','#4a396a'], roof:['#0a1630','#1d3063','#37599b','#609fd1'], wood:['#18183b','#2b3761','#405a81'],
+   metal:['#415891','#4999ca','#97eeff'], lamp:['#914238','#ce651a','#ffa621','#ffdb68','#ffffe9'],
+   signs:[['雷光','#0e95ff','#b7f6ff'],['港市','#fa8b1c','#ffe891']]},
+  {sky:['#100f36','#30255a','#4d3982'], roof:['#161331','#2a2657','#544482','#9185c1'], wood:['#261b40','#3f2a60','#5c3d7f'],
+   metal:['#555488','#828ac6','#c0eaff'], lamp:['#422c94','#794cdf','#b57af2','#efa3ee','#fff6d8'],
+   signs:[['双月','#7c61ff','#fcdffe'],['月橋','#427cff','#c6fffe']]},
+  {sky:['#230e22','#641634','#ad3939'], roof:['#290f29','#59172f','#983336','#ec6a33'], wood:['#370820','#96132b','#bf3132'],
+   metal:['#873134','#d36c21','#ffe17b'], lamp:['#9c1420','#e33119','#fa7320','#ffb62b','#fffba8'],
+   signs:[['鳳凰','#fb2630','#fff3b5'],['天宮','#ff6c15','#fff3ad']]},
+  {sky:['#07091c','#16142c','#35223f'], roof:['#0a0b1b','#19192a','#323044','#766058'], wood:['#100f1f','#352232','#754037'],
+   metal:['#805335','#bb8e48','#ffe29b'], lamp:['#6e173a','#97213c','#ef244d','#ff6a55','#ffd898'],
+   signs:[['無極','#ea9c25','#fff1b4'],['王城','#e63749','#ffd277']]}
 ]
 
 // Stroke coordinates for small upright glass-tube signs. Letters never mirror.
@@ -24,13 +39,37 @@ const glyphs={
   龍:[[4,0,4,2],[1,2,7,2],[2,4,3,6],[6,4,5,6],[1,7,7,7],[2,16,2,9,6,9,6,16],[2,11,6,11],[2,13,6,13],
     [9,0,9,4,14,4,14,7,9,7,9,15,10,16,15,16,15,14],[9,1,15,1],[9,9,14,9],[9,11,14,11],[9,13,14,13]],
   拳:[[4,0,5,2],[12,0,11,2],[2,3,14,3],[1,6,15,6],[8,0,7,4,5,7,1,10],[10,6,15,10],
-    [5,9,11,8],[4,11,12,11],[2,13,14,13],[8,9,8,16,6,16]]
+    [5,9,11,8],[4,11,12,11],[2,13,14,13],[8,9,8,16,6,16]],
+  翠:[[1,1,6,1,6,6,5,6],[1,2,2,3],[1,6,4,4],[9,1,14,1,14,6,13,6],[9,2,10,3],[9,6,12,4],
+    [7,7,8,8],[1,8,15,8],[5,9,2,12],[5,10,7,11],[12,9,9,12],[12,10,15,12],[1,13,15,13],[8,12,8,16]],
+  玉:[[2,1,14,1],[8,1,8,15],[2,7,14,7],[11,10,13,12],[1,15,15,15]],
+  竹:[[4,0,1,6],[3,4,7,4],[5,4,5,15],[11,0,8,6],[10,4,15,4],[13,4,13,16,11,16]],
+  林:[[1,5,7,5],[4,1,4,16],[4,6,1,12],[4,7,7,10],[8,5,15,5],[11,1,11,16],[11,6,7,13],[11,6,15,13]],
+  雷:[[3,1,13,1],[1,6,1,3,15,3,15,6],[8,1,8,8],[3,5,6,5],[3,7,6,7],[10,5,13,5],[10,7,13,7],
+    [2,16,2,9,14,9,14,16],[2,12,14,12],[2,15,14,15],[8,9,8,15]],
+  光:[[8,0,8,7],[2,2,5,5],[14,2,11,5],[1,7,15,7],[6,7,5,12,1,16],[10,7,10,15,11,16,15,16,15,13]],
+  港:[[1,1,3,3],[1,6,3,7],[3,10,1,15],[5,3,15,3],[8,0,8,7],[12,0,12,7],[4,7,15,7],[8,7,4,11],[12,7,15,10],
+    [7,9,12,9,12,12,7,12],[7,10,7,15,14,15,14,13]],
+  双:[[1,3,7,3,6,8,4,12,1,15],[2,6,7,13],[8,2,15,2,14,7,12,11,7,16],[9,4,11,10,15,16]],
+  月:[[1,16,3,12,3,1,13,1,13,16,11,16],[3,6,13,6],[3,10,13,10]],
+  橋:[[1,5,6,5],[3,1,3,16],[3,6,1,11],[3,7,5,9],[7,2,14,1],[6,4,15,4],[10,2,9,5,6,7],[12,4,15,7],
+    [9,6,12,6,12,8,9,8,9,6],[6,16,6,10,15,10,15,16,14,16],[9,12,12,12,12,14,9,14,9,12]],
+  鳳:[[0,16,2,12,2,1,14,1,14,14,15,16,16,13],[4,3,12,3],[8,3,7,5],[4,11,4,5,11,5,11,9,4,9],
+    [4,7,11,7],[4,11,12,11],[4,13,12,13,12,16,11,16],[4,15,3,16],[6,15,6,16],[9,15,9,16]],
+  凰:[[0,16,2,12,2,1,14,1,14,14,15,16,16,13],[8,2,7,4],[5,4,11,4,11,8,5,8,5,4],[5,6,11,6],
+    [4,10,12,10],[5,12,11,12],[8,10,8,15],[4,15,12,15]],
+  宮:[[7,0,8,2],[1,6,1,3,15,3,15,6],[4,5,12,5,12,8,4,8,4,5],[8,8,7,11],[3,16,3,11,13,11,13,16],[3,15,13,15]],
+  無:[[5,0,1,4],[4,2,14,2],[1,6,15,6],[1,10,15,10],[4,2,4,10],[7,2,7,10],[10,2,10,10],[13,2,13,10],
+    [3,12,1,16],[6,12,7,15],[9,12,11,15],[13,12,15,16]],
+  極:[[1,5,5,5],[3,1,3,16],[3,6,0,11],[3,7,5,9],[6,1,15,1],[10,1,9,4,11,4,11,13,10,13],
+    [6,5,9,5,9,11,6,11,6,5],[12,5,15,5,14,9,12,12],[12,7,15,12],[5,15,15,15]],
+  王:[[2,1,14,1],[8,1,8,15],[2,7,14,7],[1,15,15,15]],
+  城:[[1,6,5,6],[3,1,3,13],[0,14,5,12],[4,16,6,11,6,4,15,4],[6,8,9,8,9,13,8,13],
+    [11,0,11,6,12,12,14,16,15,16,15,13],[13,1,15,2],[14,7,12,12,9,16]]
 }
 
-export function drawFrame(c,stage=0){
-  const {sky,roof,wood,metal,lamp,signs}=schemes[stage]||schemes[0]
-  const ink='#090b20', night='#0a0d24', plum='#20152f'
-  const {round,abs,sin,sqrt}=Math
+const {round,abs,sin,sqrt}=Math
+function brushes(c){
   const box=(color,x,y,w=1,h=1)=>{
     c.fillStyle=color
     c.fillRect(round(x),round(y),w,h)
@@ -51,6 +90,182 @@ export function drawFrame(c,stage=0){
   function diamond(color,x,y,r){
     for(let j=-r;j<=r;j++)box(color,x-r+abs(j),y+j,(r-abs(j))*2+1)
   }
+  return {c,box,line,glow,diamond}
+}
+
+function bamboo(b,x,y,h,dx,tone){
+  const {box,c}=b
+  const pieces=abs(dx)+1
+  for(let i=0;i<pieces;i++){
+    const q=x+i*Math.sign(dx)
+    const top=round((i+1)*h/pieces),len=top-round(i*h/pieces)
+    box(tone[0],q-3,y-top,8,len)
+    box(tone[1],q-2,y-top,6,len)
+    box(tone[2],q+2,y-top,1,len)
+  }
+  for(let i=4;i<h;i+=21){
+    const q=round(x+i*dx/h)
+    box(tone[0],q-4,y-i,10,3)
+    box(tone[2],q-3,y-i,9)
+    const dir=i%42===4?1:-1
+    c.beginPath()
+    for(const s of [-1,0,1]){
+      const a=q+dir*(20-abs(s)*5),j=y-i-7+s*7
+      c.moveTo(q,y-i);c.lineTo(q+dir*10,y-i-6+s*4)
+      c.lineTo(a,j);c.lineTo(q+dir*8,y-i-2+s*3);c.closePath()
+    }
+    c.fillStyle=tone[2];c.fill()
+  }
+}
+
+function moon(b,x,y,r,phase){
+  b.glow('#4a58ad',x,y,r*2)
+  for(let j=-r;j<=r;j++){
+    const w=round(sqrt(r*r-j*j))
+    const dy=j+r*.35
+    const last=phase&&abs(dy)<r?round(r*.44-sqrt(r*r-dy*dy)):w
+    const width=Math.max(0,w+Math.min(w,last)+1)
+    if(width)b.box(j>r*.6?'#7773b9':'#b0b0e9',x-w,y+j,width)
+  }
+}
+
+// Draw the scenery beneath the stepped rim. The caller masks it with the
+// occupied floor, allowing a single cached texture per change to territory.
+export function drawVoid(c,stage){
+  const b=brushes(c),{box,line,glow,diamond}=b
+  const {sky,roof,metal,lamp}=schemes[stage]||schemes[0]
+  c.save()
+  c.beginPath();c.rect(62,90,836,396);c.clip()
+  c.translate(62,90)
+  const horizon=c.createLinearGradient(0,0,0,396)
+  horizon.addColorStop(0,sky[0]);horizon.addColorStop(.5,sky[1]);horizon.addColorStop(1,sky[0])
+  box(horizon,0,0,836,396)
+  for(let i=0;i<240;i++)box(roof[i%19===0?3:2],i*87%836,(i*i*7+i*53)%396)
+  if(stage===5){
+    // The moon and its broken reflection between the halves of the bridge.
+    moon(b,418,37,22,0)
+    for(let x=340;x<=496;x++){
+      const n=round(sqrt(Math.max(0,80**2-(x-418)**2)))
+      for(const y of [140,376]){
+        box(roof[0],x,y-n,1,18)
+        box(metal[1],x,y-n)
+        box(roof[2],x,y-n+2,1,4)
+        box(roof[2],x,y-n+16)
+        if(x%11===0)box(metal[1],x,y-n-7,2,7)
+        box(metal[0],x,y-n-6)
+      }
+    }
+    for(let i=0;i<25;i++){
+      const w=round(20-abs(i-12)*1.3)
+      box(i%2?roof[2]:metal[1],418-w+6*sin(5*i),328+i*3,w*2)
+      box(metal[2],408+i*9%23,328+i*3,i%5+1)
+    }
+    for(let i=0;i<33;i++)box(roof[3],346+i*29%132,319+i*11%75,i%12+3)
+  }
+  if(stage===7){
+    c.strokeStyle=roof[1];c.lineWidth=1;c.beginPath()
+    for(let i=-400;i<836;i+=16){
+      c.moveTo(i,0);c.lineTo(i+396,396)
+      c.moveTo(i,396);c.lineTo(i+396,0)
+    }
+    c.stroke()
+    for(let y=18;y<396;y+=36)for(let x=22;x<836;x+=44){
+      diamond(metal[0],x,y,10);diamond(roof[0],x,y,9)
+      diamond(metal[0],x,y,6);diamond(roof[0],x,y,5);diamond(lamp[1],x,y,3)
+      box(metal[1],x,y-1,1,2)
+    }
+  }
+  for(const right of [false,true]){
+    c.save()
+    if(right){c.translate(836,0);c.scale(-1,1)}
+    if(stage===4){
+      // Lightning, a crane, wet quayside and blue light trails on the harbor.
+      glow('#2949aa',70,174,82)
+      const bolt=[66,65,39,125,67,110,45,157,66,146,31,211]
+      line('#6999ff',...bolt)
+      line('#83c5ff',68,65,41,125,69,110,47,157,68,146,31,211)
+      line(roof[3],46,155,22,159,19,186,9,190)
+      for(let i=0;i<15;i++){
+        const h=i*17%33
+        box('#070c23',i*12,224-h,13,h+10)
+        box(roof[2],i*12+4,227-h,3,h/2|0)
+        box(metal[1],i*12+4,227-h,2,2)
+      }
+      for(let y=231;y<304;y+=3){
+        box(roof[1],0,y,220,3)
+        for(let i=0;i<11;i++)box(i%3?roof[2]:metal[1],(y*9+i*31)%170,y,(i+y)%13+1)
+      }
+      for(const a of [0,6,7]){
+        const tint=a===0?metal[1]:'#090f28'
+        line(tint,66+a,230,89+a,133,112+a,230)
+        line(tint,52,171+a,204,171+a)
+        line(tint,82,172+a,92,134+a,199,172+a)
+      }
+      for(let i=0;i<14;i++)line(roof[2],55+i*10,177,60+i*10,171,65+i*10,177)
+      for(const i of [0,1]){
+        box('#080c20',147+9*i,177,1,24)
+        box(i?lamp[2]:lamp[1],143,200+i*6,19,6)
+      }
+      glow(lamp[2],92,132,13);box(lamp[4],91,131,3,2)
+      for(let i=0;i<68;i++){
+        const x=(i*17)%230,y=76+(i*79)%228
+        line('#7f98ed44',x,y,x-2,y+6)
+      }
+    }
+    for(const y of [0,288]){
+      if(stage===3){
+        const shadow=['#031629','#123337','#1e5051']
+        const front=['#061222','#185044','#47886a']
+        for(let i=0;i<11;i++)bamboo(b,i*19,128+y,152,(i%3-1)*12,shadow)
+        glow('#598126',46,48+y,55)
+        for(const [x,a] of [[22,7],[56,-11],[107,8],[166,-5]])bamboo(b,x,130+y,154,a,front)
+        for(let i=0;i<16;i++){
+          const x=6+i*69%187,t=y+3+i*23%111
+          glow('#c8ea57',x,t,5);box('#fcffa1',x,t,2,1)
+        }
+      }else if(stage===6){
+        glow('#c42814',93,49+y,100)
+        // Receding lacquered gates topped with gilt caps.
+        for(let i=2;i>=0;i--){
+          const x=56+i*14,w=41-12*i,t=y+17+i*18
+          for(const q of [x-w+13,x+w-14]){
+            box('#230b24',q-2,t,9,108+y-t)
+            box('#9f2b1b',q-1,t,5,102+y-t);box('#de451d',q+2,t,1,102+y-t)
+            box('#61211e',q-2,t+30,9,21)
+            box(metal[1],q-2,t+30,9,2)
+          }
+          box('#3f1226',x-w,t+13,2*w,6);box('#b83e23',x-w,t+14,2*w,3)
+          for(let k=-w-6;k<=w+6;k++){
+            const h=t-round(6*(k/w)**4)
+            box('#180818',x+k,h,1,9)
+            box(metal[1],x+k,h);box('#8d2517',x+k,h+6,1,3)
+          }
+          diamond('#410f1f',x,t+12,8);diamond(metal[2],x,t+12,6);diamond('#b72c16',x,t+12,4)
+        }
+        for(let i=0;i<44;i++)box(i%6?lamp[2]:lamp[4],7+i*67%197,y+5+(i*i*7+i*33)%103,1,2)
+      }else if(stage===7){
+        for(let i=0;i<9;i++){
+          const x=i*20,t=y+69-round(sin(.7*i)*18)
+          box('#090917',x,t,20,54)
+          box(metal[1],x,t,20)
+          box('#151121',x+3,t+3,14,31)
+          box(metal[0],x+3,t+3,14)
+          box('#090917',x+3,t-12,13,12);box(metal[1],x+3,t-12,13)
+          glow(lamp[1],x+10,t+12,13)
+          box(lamp[1],x+8,t+9,4,8);box(lamp[3],x+10,t+10,1,7)
+        }
+      }
+    }
+    c.restore()
+  }
+  box('#02051957',0,0,836,396)
+  c.restore()
+}
+
+export function drawFrame(c,stage=0){
+  const {sky,roof,wood,metal,lamp,signs}=schemes[stage]||schemes[0]
+  const ink='#090b20', night='#0a0d24', plum='#20152f'
+  const b=brushes(c),{box,line,glow,diamond}=b
   function skyLine(right){
     const g=c.createLinearGradient(0,110,0,405)
     sky.forEach((a,j)=>g.addColorStop(j/2,a))
@@ -162,7 +377,7 @@ export function drawFrame(c,stage=0){
   }
   function sign(right){
     const [letters,neon,light]=signs[+right]
-    const x=26,y=(right?250:221)+stage*4
+    const x=26,y=(right?250:221)+(stage%3)*4
     box(ink,0,y-39,10,161)
     box(roof[1],0,y-39,8,161)
     for(let i=0;i<6;i++){
@@ -238,6 +453,38 @@ export function drawFrame(c,stage=0){
   }
   function side(right){
     skyLine(right)
+    if(stage===3){
+      bamboo(b,20,387,261,-10,['#0b1223','#113b36','#2f7654'])
+      bamboo(b,38,364,244,10,['#071823','#1b4a38','#58a25d'])
+      for(let i=0;i<8;i++){
+        const x=7+i*13%44,y=174+i*23
+        glow('#99cf2b',x,y,6);box('#fffa83',x,y,2,1)
+      }
+    }else if(stage===4){
+      glow('#346abf',32,186,41)
+      line('#c5faff',50,151,17,197,37,187,22,221)
+      line('#639afa',49,151,16,198,36,188,22,221)
+      for(let i=0;i<36;i++){
+        const x=i*13%55,y=104+(i*23)%264
+        line('#81b4ee88',x,y,x-2,y+6)
+      }
+    }else if(stage===5)moon(b,30,187,17,1)
+    else if(stage===6){
+      for(let i=0;i<4;i++){
+        const y=i*12+185
+        box('#300c1a',0,y,53,8);box(wood[2],0,y+2,53,4)
+        box(metal[1],0,y+2,53);box(metal[2],0,y+5,53)
+        box(wood[1],9,y,4,56);box(wood[1],42,y,4,56)
+      }
+    }else if(stage===7){
+      glow(lamp[1],28,199,40)
+      for(let i=0;i<4;i++){
+        const x=3+13*i,y=i%2?193:183
+        box(ink,x,y,13,160);box(metal[1],x,y,13)
+        box(roof[1],x+2,y+5,9,44);box(metal[0],x+2,y+4,9)
+        box(lamp[1],x+5,y+11,3,10);box(lamp[3],x+6,y+12,1,8)
+      }
+    }
     box(ink,0,86,17,98)
     box(wood[0],0,86,15,99);box(wood[1],12,86,2,99)
     for(let k=0;k<6;k++)box(ink,0,105+k*14,10,6)

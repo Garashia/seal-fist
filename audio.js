@@ -21,11 +21,31 @@ const bars={
   // "Paper gates" — a quieter variation for the title.
   U:'d 1--- ..34 6--- -..4', V:'b 2--3 .46- .... 7-65',
   W:'g 3--- .56- ..3. 2--1', X:'a 4--- ---- ..x- 4.5.',
-  Y:'d 6--- .76- 4--3 .2.1', Z:'c 0-.3 --.2 3--- .5--'
+  Y:'d 6--- .76- 4--3 .2.1', Z:'c 0-.3 --.2 3--- .5--',
+  // "Moon in the Reeds" — flute and plucked strings trade the descending turn.
+  a:'f .4-5 7--- -654 2--.', b:'g .356 8--. 6--- ..53',
+  c:'b 2--- .4.3 2-1- ..23', d:'c 5--- ---- .35- 4-3.',
+  e:'f .4-5 7--- .89- -875', f:'g 6-3- .56- 8--- ..67',
+  g:'b 9--- ..87 6-4- .532', h:'f 4--- -3-2 ---- ....',
+  i:'d 1..4 ..6. .4-3 2-1.', j:'c 3..5 ..8. .76- 5-3.',
+  k:'b 2..6 ..7. 6-7- .6.4', l:'a 4--. 3-2- .x-- ..34',
+  m:'d .6-4 .56- 9--- -876', n:'b .7-6 .46- 7--- -432',
+  o:'g 3--- .56- 8-7- .65.', p:'c 3--- ---- .2.3 5---',
+  // "Thunder Express" — a jagged five-note hook over clipped bass octaves.
+  q:'d 1.61 .4.6 1.6. 7-64', r:'b .2.7 26.4 ..67 6-4.',
+  s:'g 3.83 .6.8 3.8. 9-86', t:'a 4.34 .2.4 x--- 45-4',
+  u:'d 1.61 .4.6 1.6. 9-87', v:'c 5-35 .6.8 -7.6 -535',
+  w:'b 2.72 .6.7 8.67 6.42', x:'a 4--- x.4. .34. .5.4',
+  y:'g 8-8. 6-8. 9-8. 6-53', z:'b 7-7. 6-7. 9-7. 6-42',
+  0:'d 6-6. 4-6. 9-86 4.32', 1:'c 5-3. .5-3 .8-7 6-53',
+  2:'g 8--- .8.9 -.86 3.56', 3:'b 7--- .7.9 -.76 2.46',
+  4:'a 4.4. 42.4 .3.4 .2.4', 5:'a x--. .x-3 4... .5.4'
 }
 const themes={
   title:{bpm:100,key:-5,form:'UVWXYZWH'},
   street:{bpm:136,key:0,form:'ABCDEFGH'+'IJKLMNOP'+'QRSTAFGH'},
+  jade:{bpm:122,key:-2,form:'abcdefghijklmnop'},
+  storm:{bpm:150,key:3,form:'qrstuvwxyz012345'},
   final:{bpm:156,key:2,form:'IJKPMNOP'+'QRSDEFGH'+'ABCDEFOP'}
 }
 const music=Object.fromEntries(Object.entries(bars).map(([id,bar])=>{
@@ -227,6 +247,59 @@ export class Sound{
     const b=this.song,left=this.west,right=this.east
     const tone=(w,n,len,v,out=b,attack=.004,slide=0)=>this.note(t,w,n+key,len*d,v,out,attack,slide)
     const drum=(name,v,speed=1,out=b)=>this.sample(t,name,v,speed,out)
+    if(this.name==='jade'){
+      // A 3+3+2 woodblock pulse leaves air around each breath of the flute.
+      const solo=bar>=8&&bar<12
+      if(i===0||i===8)drum('drum',.18,.92)
+      if(i%8===3||i%8===6)drum('wood',.10,i%8===3?.81:1.13,i<8?left:right)
+      if(i%4===2)drum('hat',.054,.84,right)
+      if(i===12||end&&i===15)drum('tom',.133,i===12?1.32:1.04)
+      if(i===0&&bar%8===0)drum('brass',.08,.93)
+      const bass='0.....1.2..1..2.'[i]
+      if(bass!=='.')tone('bass',chord[+bass],i===0?5:2.6,.191)
+      const pick=(bar%2?'..4.3..2..4.3..5':'2..3.4.5..4.3..4')[i]
+      if(pick!=='.'){
+        tone('string',chord[+pick]+12,5.5,.107,i%2?left:right,.003,-.42)
+        if(i===0||i===7)tone('chime',chord[+pick]+24,5,.043,right)
+      }
+      if(notes[i]){
+        const [n,len]=notes[i]
+        if(solo){
+          tone('string',n+12,len+3,.172,this.melody,.002,-.65)
+          tone('string',n,len+1,.117,left)
+        }else{
+          if(len>=4)drum('wind',.067,1.35,left)
+          tone('dizi',n,len+.16,.137,this.melody,.016,len>2?-2:0)
+          if(len>=3)tone('chime',n+12,4,.062,right)
+        }
+      }
+      return
+    }
+    if(this.name==='storm'){
+      const fill=end&&i>=12,answer=bar>=8
+      if(i===0&&bar%4===0)drum('brass',.101,1.15)
+      if('x..x..x.x..x..x.'[i]==='x')drum('drum',.201)
+      if(i===4||i===12)drum('clap',.174,.96)
+      if(!fill&&i%2===0)drum('hat',i%4?.095:.051,i%4?.86:1.57,right)
+      if(fill)drum('tom',.141,[1.03,1.2,1.32,.83][i-12])
+      const bass=(answer?'0.22.10.2.1.2201':'0.2.201.0.2.201.')[i]
+      if(bass!=='.'){
+        const root=chord[+bass]
+        tone('bass',root,1.85,.195,b,.003,i%4?0:4)
+        tone('chip',root+12,.74,.045,left)
+      }
+      if(i%4===2){
+        tone('chip',chord[3],1.4,.059,right)
+        tone('chip',chord[4],1.35,.046,left)
+      }
+      if(notes[i]){
+        const [n,len]=notes[i]
+        tone('chip',n,len*.91,.123,this.melody,.003,len>=3?-3:0)
+        if(answer)tone('dizi',n-12,len+.15,.078)
+        if(i%4===0)tone('string',n+12,2.7,.094,i%8?left:right)
+      }
+      return
+    }
     if(i===0&&bar%8===0)drum('brass',title?.08:.114)
     if(!title){
       const fill=end&&i>=12
@@ -287,6 +360,31 @@ export class Sound{
       ns.forEach((n,i)=>note('chime',n,len,volume,0,start+i*spacing))
     }
     switch(name){
+      case 'charm':
+        sample('wood',.095,1.58)
+        chimes([86,81,89],.085,.138,.51)
+        note('sine',93,.61,.076,0,.18)
+        break
+      case 'warp':
+        sample('wind',.44,.91)
+        for(const [i,n] of [72,65,60,65,72,84].entries())
+          note('dizi',n,.095,.096,i<3?5:-5,.044*i)
+        break
+      case 'switch':
+        sample('wood',.188,.69);sample('wood',.135,1.2,.049)
+        note('chip',69,.069,.092,0,.034)
+        note('chip',76,.092,.088,0,.113)
+        break
+      case 'cut':
+        sample('clap',.192,1.77);sample('chips',.204,2.2)
+        note('string',67,.183,.186,21)
+        note('triangle',55,.12,.106,18,.052)
+        break
+      case 'boost':
+        sample('wind',.39,1.1)
+        note('chip',72,.094,.088,-17)
+        note('chip',79,.107,.068,-12,.068)
+        break
       case 'select':
         sample('wood',.076,1.34)
         chimes([74,81],.055,.127,.19)

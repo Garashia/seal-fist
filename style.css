@@ -181,3 +181,37 @@ h2{font-size:clamp(23px,4.5dvh,39px);letter-spacing:.13em;color:var(--gold);line
   h2{margin:.15em 0 .25em}
 }
 @media(prefers-reduced-motion:reduce){#embers{display:none}*{transition:none!important}}
+nav{grid-template-columns:1fr 1fr;column-gap:.85cqw}
+#start{grid-column:1/-1}
+#select{border-color:#5bcabb;color:#acfff2}
+#tip.danger{color:#ff887c}
+#shields{color:#b3ff82;font:900 1.43cqw system-ui,sans-serif}
+.next,#brief{margin:1em 0 0;padding:.65em 0 0;color:#fcdfa3;font-size:.9em;line-height:1.6;border-top:1px solid #5a5164}
+.panel.picker{width:min(94vw,960px);padding:clamp(12px,3dvh,28px) clamp(10px,2vw,24px)}
+#districts{display:grid;grid-template-columns:repeat(4,1fr);gap:clamp(6px,1.15vw,14px)}
+#districts button{position:relative;background:linear-gradient(#1a2148,#121733);border:1px solid #505e86;box-shadow:0 3px #05091c;padding:3px 3px .7em;line-height:1.4;font-size:clamp(13px,1.73vw,19px)}
+#districts b,#districts span{display:block}
+#districts span{font-size:.8em;color:#c5cee2;margin-top:.08em}
+#districts canvas{display:block;width:100%;margin-bottom:.5em;border-bottom:1px solid #505e86}
+#districts button:focus-visible,#districts button:hover{outline:0;border-color:#ffcf68;box-shadow:0 0 0 2px #ffcf68;background:#2e2941;color:var(--gold)}
+#districts .beaten:after{content:"✓";position:absolute;top:0;right:0;background:#053939;color:var(--cyan);padding:0 .25em;border:1px solid #67d2c0}
+.picker .primary{max-width:13em;font-size:clamp(15px,2.5dvh,19px)}
+@media(max-width:720px) and (orientation:portrait){
+  #shields{font-size:2.8cqw}
+  nav{column-gap:2.6cqw}
+  #districts{grid-template-columns:1fr 1fr;gap:1.2dvh 2.5vw}
+  #districts button{font-size:clamp(13px,1.95dvh,18px);padding-bottom:.38em}
+  #districts canvas{height:min(17vw,8.7dvh);margin:0 auto .22em}
+  .picker h2{font-size:3dvh}
+  .picker .options{margin-top:1.5dvh}
+}
+@media(max-height:520px) and (orientation:landscape){
+  .picker #eyebrow{display:none}
+  .picker h2{font-size:5.6dvh;margin:.1em 0 .4em}
+  .panel.picker{padding:2dvh 2vw}
+  .picker .options{margin:2.3dvh auto .5dvh}
+  #districts{gap:2dvh 1.3vw}
+  #districts button{padding-bottom:2px;font-size:clamp(11px,3.6dvh,15px)}
+  #districts canvas{height:16dvh;margin-bottom:.1em}
+  .picker .primary{height:8.1dvh;font-size:4dvh}
+}
