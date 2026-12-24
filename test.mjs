@@ -1,0 +1,305 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import {City,fill,STEP,W,H,AREA,cell,stages} from './game.js'
+
+const dirs={U:[0,-1],R:[1,0],D:[0,1],L:[-1,0]}
+function frames(g,n,keys={}){
+  for(let i=0;i<n;i++)g.tick(STEP,keys)
+}
+// Wait for an individual tap to settle without skipping any simulation steps.
+function step(g,key,held){
+  g.tick(STEP,{tap:dirs[key],held})
+  let n=0
+  while(g.status==='play'&&(g.nextDir||g.rin.move||g.freeze||g.rin.inv>1.19)){
+    assert.ok(++n<120,'movement failed to settle')
+    g.tick(STEP,{held})
+  }
+}
+function walk(g,path,held){
+  for(const key of path)step(g,key,held)
+}
+function training(){
+  const g=new City()
+  g.men=[];g.cars=[];g.roads=[];g.spawn=Infinity
+  g.dragon.vx=g.dragon.vy=0
+  g.sounds=[];g.fx=k=>g.sounds.push(k)
+  return g
+}
+function checkBoard(g){
+  const counts=[0,0,0]
+  for(const tile of g.board)counts[tile]++
+  assert.equal(counts[1],W*H-AREA+g.claimed)
+  assert.equal(counts[2],g.trail.length)
+  assert.equal(counts[0],AREA-g.claimed-g.trail.length)
+  assert.equal(g.percent,Math.floor(100*g.claimed/AREA))
+  assert.ok(g.trail.every(i=>g.board[i]===2))
+  assert.equal(new Set(g.trail).size,g.trail.length)
+  assert.ok(g.rin.x>=0&&g.rin.x<W&&g.rin.y>=0&&g.rin.y<H)
+  assert.ok(g.energy>=0&&g.energy<=100)
+}
+
+test('a cut keeps only the region connected to the dragon open',()=>{
+  const {board}=new City()
+  for(let y=1;y<H-1;y++)board[cell(4,y)]=2
+  const a=fill(board,cell(15,2)),b=fill(board,cell(2,3))
+  assert.equal(a.length,4*(H-2))
+  assert.equal(b.length,(W-1-4)*(H-2))
+  assert.ok(a.every(i=>i%W<=4))
+  assert.ok(b.every(i=>i%W>=4))
+  assert.equal(new Set([...a,...b]).size,AREA)
+})
+
+test('a turn can be buffered, but a tap cannot cross an older segment or leave the map',()=>{
+  const g=training()
+  step(g,'D')
+  assert.equal(g.rin.y,H-1)
+  g.tick(STEP,{tap:dirs.U})
+  g.tick(STEP,{tap:dirs.R})
+  frames(g,60)
+  assert.deepEqual(g.trail,[cell(9,9),cell(10,9)])
+  walk(g,'UL')
+  const trail=g.trail.slice()
+  step(g,'D')
+  assert.deepEqual(g.trail,trail)
+  walk(g,'RDL')
+  assert.deepEqual(g.trail,[cell(9,9)])
+  checkBoard(g)
+})
+
+test('the introductory cut claims eight tiles for 480 points without taking damage',()=>{
+  const g=new City()
+  walk(g,'UURRRDD')
+  assert.deepEqual([g.hp,g.claimed,g.score,g.banked.mult],[5,8,480,2])
+  checkBoard(g)
+})
+
+test('exposure raises the multiplier, retreat lowers it, and only a closed cut pays',()=>{
+  const g=training()
+  walk(g,'UUUU')
+  assert.equal(g.multiplier,1)
+  step(g,'U')
+  assert.equal(g.multiplier,2)
+  step(g,'D')
+  assert.equal(g.multiplier,1)
+  walk(g,'UUUUU')
+  assert.equal(g.multiplier,3)
+  assert.equal(g.score+g.energy+g.claimed,0)
+  assert.ok(g.effects.some(e=>e.text==='×3'))
+  step(g,'U')
+  assert.equal(g.banked.mult,3)
+  assert.equal(g.score,g.claimed*30*3)
+  assert.equal(g.energy,100)
+  assert.ok(g.effects.some(e=>e.type==='seal'))
+  assert.ok(g.sounds.includes('big')&&g.sounds.includes('ready'))
+  checkBoard(g)
+})
+
+test('a punch interrupts a wind-up and banks its reward only after returning home',()=>{
+  const g=training()
+  step(g,'U')
+  g.man('thug',8.2,9,1)
+  const e=g.men[0]
+  e.cool=0
+  g.tick(STEP)
+  assert.ok(e.wind>0&&g.sounds.includes('danger'))
+  g.tick(STEP,{act:'punch'})
+  assert.equal(g.rin.face,-1)
+  assert.equal(e.hp,1)
+  frames(g,20)
+  assert.equal(e.hp,0)
+  assert.equal(g.hp,5)
+  assert.ok(g.pending>0&&g.stored>0)
+  assert.equal(g.score+g.energy,0)
+  const bonus=g.pending,qi=g.stored
+  step(g,'D')
+  assert.equal(g.score,g.claimed*30+bonus)
+  assert.ok(g.energy>=qi)
+  assert.equal(g.pending+g.stored,0)
+  checkBoard(g)
+})
+
+test('a launched enemy breaks a vehicle and hits another fighter',()=>{
+  const g=training()
+  step(g,'U')
+  g.man('thug',10.3,9,-1)
+  g.man('thug',13,9,-1)
+  g.vehicle({y:9,dir:1,kind:2,v:0},11.8)
+  g.tick(STEP,{act:'kick'})
+  frames(g,62)
+  assert.equal(g.ko,2)
+  assert.equal(g.cars.length,0)
+  assert.ok(g.sounds.includes('launch')&&g.sounds.includes('shatter'))
+  assert.ok(g.pending>=320)
+  assert.equal(g.score,0)
+})
+
+test('punch targets the nearest fighter in range, ignoring a closer adjacent lane',()=>{
+  const g=training()
+  step(g,'U')
+  g.man('thug',9.1,8,-1)
+  g.man('thug',7.8,9,1)
+  g.man('thug',7.95,9,1)
+  g.tick(STEP,{act:'punch'})
+  assert.equal(g.rin.face,-1)
+  frames(g,16)
+  assert.deepEqual(g.men.map(e=>e.hp),[1,1,0])
+})
+
+test('the short punch pays more, the slower kick reaches farther and stuns longer',()=>{
+  function attack(act){
+    const g=training()
+    step(g,'U')
+    g.man('guard',10,9,-1)
+    g.man('guard',10.8,9,-1)
+    g.tick(STEP,{act})
+    frames(g,16)
+    return g
+  }
+  const a=attack('punch'),b=attack('kick')
+  assert.deepEqual(a.men.map(e=>e.hp),[2,4])
+  assert.deepEqual(b.men.map(e=>e.hp),[3,3])
+  assert.ok(a.rin.cd<b.rin.cd&&a.men[0].stun<b.men[0].stun)
+  assert.ok(a.pending>b.pending&&a.stored>b.stored)
+})
+
+test('enclosing a healthy guard wounds and displaces it, a second enclosure finishes it',()=>{
+  const g=training()
+  g.man('guard',3,3,1)
+  const guard=g.men[0]
+  walk(g,'U'.repeat(H-1))
+  assert.equal(guard.hp,2)
+  assert.ok(guard.stun>0)
+  assert.equal(g.board[cell(guard.x,guard.y)],0)
+  assert.equal(g.status,'play')
+  walk(g,'RRR'+'D'.repeat(H-1))
+  assert.equal(g.guards,0)
+  assert.equal(g.status,'clear')
+  checkBoard(g)
+})
+
+test('crossing vehicles damage exposed Rin once, erase unbanked rewards and leave owned land intact',()=>{
+  const g=training()
+  walk(g,'URD')
+  const safe=cell(10,9),score=g.score,energy=g.energy,claimed=g.claimed
+  g.vehicle({y:10,dir:1,kind:1,v:0},10)
+  frames(g,15)
+  assert.equal(g.hp,5)
+  walk(g,'UU')
+  g.man('thug',11,8,-1)
+  frames(g,16,{held:'punch'})
+  assert.ok(g.pending&&g.stored)
+  g.vehicle({y:8,dir:1,kind:2,v:0},10)
+  frames(g,3)
+  assert.equal(g.hp,4)
+  assert.ok(g.rin.inv>0&&g.freeze>0)
+  assert.equal(cell(g.rin.x,g.rin.y),safe)
+  assert.equal(g.pending+g.stored+g.trail.length+g.combo,0)
+  assert.deepEqual([g.score,g.energy,g.claimed],[score,energy,claimed])
+  assert.ok(g.sounds.includes('hurt')&&g.effects.some(e=>e.type==='snap'))
+  checkBoard(g)
+})
+
+test('the dragon can break the line away from Rin',()=>{
+  const g=training()
+  walk(g,'UUUU')
+  Object.assign(g.dragon,{x:9.51,y:9,vx:-1})
+  frames(g,2)
+  assert.equal(g.hp,4)
+  assert.equal(g.trail.length,0)
+  assert.equal(g.rin.y,H-1)
+  checkBoard(g)
+})
+
+test('after taking the last guard down, a forced retreat also settles a completed objective',()=>{
+  const g=training()
+  g.man('guard',15,7,-1)
+  walk(g,'RR'+'U'.repeat(H-1)+'DR')
+  assert.ok(g.percent>=g.cfg.goal&&g.trail.length&&g.guards)
+  Object.assign(g.men[0],{x:13,y:1,hp:2,stun:1})
+  frames(g,16,{held:'punch'})
+  assert.equal(g.guards,0)
+  assert.equal(g.status,'play')
+  g.vehicle({y:1,dir:1,kind:1,v:0},12)
+  g.tick(STEP)
+  assert.equal(g.hp,4)
+  assert.equal(g.status,'clear')
+  checkBoard(g)
+})
+
+test('only a full meter stops incoming traffic and the dragon temporarily',()=>{
+  const g=new City()
+  g.charge(99)
+  g.tick(STEP,{act:'burst'})
+  assert.equal(g.burst,0)
+  assert.equal(g.energy,99)
+  g.charge(1)
+  const car=g.cars[0],x=car.x,dx=g.dragon.x
+  g.tick(STEP,{act:'burst'})
+  frames(g,60)
+  assert.equal(g.energy,0)
+  assert.ok(g.burst>0)
+  assert.equal(g.dragon.x,dx)
+  assert.equal(car.x,x)
+  frames(g,360)
+  assert.equal(g.burst,0)
+  assert.notEqual(g.dragon.x,dx)
+  assert.notEqual(car.x,x)
+})
+
+test('crossing a time-stopped dragon leaves no orphaned trail or trapped flood seed',()=>{
+  const g=training()
+  g.dragon.x=12;g.dragon.y=6
+  walk(g,'U'.repeat(H-1)+'D'.repeat(6))
+  g.tick(STEP,{act:'burst'})
+  walk(g,'RRR')
+  assert.ok(g.burst>0)
+  assert.equal(g.board[cell(12,6)],2)
+  walk(g,'R'.repeat(6))
+  assert.equal(g.trail.length,0)
+  assert.equal(g.board[cell(g.dragon.x,g.dragon.y)],0)
+  checkBoard(g)
+})
+
+test('timeout and loss of the final life are terminal',()=>{
+  for(const timeUp of [true,false]){
+    const g=training()
+    step(g,'U')
+    if(timeUp)g.clock=STEP
+    else {
+      g.hp=1
+      g.vehicle({y:9,dir:1,kind:1,v:0},9)
+    }
+    g.tick(STEP)
+    assert.equal(g.status,'lose')
+    assert.ok(g.reason)
+    assert.equal(g.sounds.filter(k=>k==='lose').length,1)
+    const snap=JSON.stringify(g)
+    frames(g,60,{dir:dirs.D,held:'punch'})
+    assert.equal(JSON.stringify(g),snap)
+  }
+})
+
+// Ordinary game inputs only. No board, timer, enemy or meter changes.
+test('a reproducible route clears all districts with score carried across stages',()=>{
+  const routes=[
+    ['U10 D4 ! R9','punch',0],
+    ['L3 U10 D6 !','kick',216],
+    ['U10 L4 ! D10','punch',216],
+  ]
+  assert.equal(routes.length,stages.length)
+  let score=0
+  for(const [i,[path,held,wait]] of routes.entries()){
+    const g=new City(i,score)
+    frames(g,wait)
+    for(const cmd of path.split(' ')){
+      if(cmd==='!')g.tick(STEP,{act:'burst'})
+      else walk(g,cmd[0].repeat(Number(cmd.slice(1))),held)
+      checkBoard(g)
+    }
+    assert.equal(g.status,i===stages.length-1?'win':'clear',g.cfg.name)
+    assert.ok(g.score>score&&g.hp>0&&g.clock>0)
+    assert.ok(g.percent>=g.cfg.goal)
+    assert.equal(g.guards+g.trail.length,0)
+    score=g.score
+  }
+})

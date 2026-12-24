@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="theme-color" content="#080b20">
+<meta name="description" content="線を引き、バイクをかわし、拳で街を取り戻せ。陣取りカンフーアクション『封街拳』。キーボード・タッチ対応。">
+<meta property="og:title" content="封街拳 ｜ SEAL FIST">
+<meta property="og:image" content="https://garashia.github.io/seal-fist/assets/key.webp">
+<title>封街拳 ｜ SEAL FIST</title>
+<link rel="icon" href="icon.svg">
+<link rel="preload" as="image" href="assets/key.webp">
+<link rel="preload" as="font" type="font/woff" crossorigin href="assets/brush.woff">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main id="cabinet" data-screen="title">
+  <section id="shell">
+    <section id="title">
+      <div class="art"></div>
+      <div id="embers" aria-hidden="true"></div>
+      <div class="record"><svg viewBox="0 0 24 24"><path d="M6 3h12v8l-3 4h-2v4h4v2H7v-2h4v-4H9l-3-4V3ZM6 5H2v4l4 3m12-7h4v4l-4 3"/></svg>HI-SCORE <span id="hi">0000000</span></div>
+      <div class="logo">
+        <div class="kicker">陣取りカンフーアクション</div>
+        <h1 data-text="封街拳">封街拳</h1>
+        <span class="stamp">凛</span>
+        <div class="english">SEAL FIST</div>
+      </div>
+      <nav>
+        <button id="start" class="primary"><span>ゲームスタート</span></button>
+        <button id="how" class="secondary">遊び方</button>
+      </nav>
+      <div class="keyboard-hint"><kbd>ENTER</kbd> 決定 <kbd>↑</kbd><kbd>↓</kbd> 選択</div>
+    </section>
+    <section id="play" hidden>
+      <div class="top bar">
+        <div class="vitals">
+          <div id="hearts"></div>
+          <span id="score">0000000</span>
+        </div>
+        <div class="area">
+          <div>制圧 <strong id="percent">0%</strong><span id="target"> / 55%</span></div>
+          <div class="meter"><b id="progress"></b></div>
+        </div>
+        <div class="stat gate">門番<strong id="guards">1</strong></div>
+        <div class="stat time">TIME<strong id="clock">80</strong></div>
+      </div>
+      <canvas id="board" width="1920" height="840" aria-label="封街拳のゲーム盤。青緑の自陣から線を引いて面積を広げます。"></canvas>
+      <div class="bottom bar">
+        <div class="district"><span id="stageNum"></span> <b id="stageName"></b></div>
+        <div id="tip"></div>
+        <div class="energy">気<div class="meter"><b id="ki"></b></div><span id="amount"></span></div>
+      </div>
+    </section>
+    <div id="tools">
+      <button id="audio" aria-label="サウンドを切る" title="サウンド"><svg viewBox="0 0 24 24"><path d="M3 9h4l5-5v16l-5-5H3z" fill="currentColor"/><path class="on" d="M16 8q4 4 0 8m3-11q7 7 0 14"/><path class="off" d="M16 9l6 6m-6 0 6-6"/></svg></button>
+      <button id="full" aria-label="全画面に切替" title="全画面"><svg viewBox="0 0 24 24"><path d="M4 9V4h5m6 0h5v5m0 6v5h-5m-6 0H4v-5"/></svg></button>
+      <button id="pause" aria-label="一時停止" title="一時停止" hidden><svg viewBox="0 0 24 24"><path d="M8 5v14m8-14v14" stroke-width="4"/></svg></button>
+    </div>
+  </section>
+  <section id="controls" hidden>
+    <div class="keyguide"><span><kbd>←</kbd><kbd>↑</kbd><kbd>↓</kbd><kbd>→</kbd> 移動</span><span><kbd>Z</kbd> 拳</span><span><kbd>X</kbd> 蹴り</span><span><kbd>SPACE</kbd> 奥義</span><span><kbd>ESC</kbd> 一時停止</span></div>
+    <div id="pad" aria-label="十字キー">
+      <button data-d="up" aria-label="上"></button><button data-d="left" aria-label="左"></button>
+      <button data-d="right" aria-label="右"></button><button data-d="down" aria-label="下"></button>
+    </div>
+    <div id="moves">
+      <button data-act="burst">奥義</button>
+      <button data-act="kick">蹴</button>
+      <button data-act="punch">拳</button>
+    </div>
+  </section>
+  <div id="modal" hidden>
+    <section class="panel" role="dialog" aria-modal="true" aria-labelledby="heading">
+      <div id="eyebrow"></div><h2 id="heading"></h2>
+      <div id="lesson" hidden>
+        <div class="demo">
+          <canvas width="376" height="204" id="sample"></canvas>
+          <div><strong>青緑の自陣に戻って囲め</strong><p>炎龍がいない側を制圧。目標の面積を取り、赤い門番を全員倒そう。</p></div>
+        </div>
+        <p><b>横断</b>　車両をよけろ。炎龍に線を切られたり、被弾すると、引きかけの線と未確定の得点・気を失う。</p>
+        <p><b>倍率</b>　線が5マスで2倍、9マスで3倍。自陣へ戻ると確定。</p>
+        <p><b>拳</b> は近距離で連打。<b>蹴り</b> は遠くまで届き、倒した敵で車両を壊せる。門番は拳か囲い込みなら合計2回で倒せる。</p>
+        <p><b>奥義</b>　気が満タンで周囲を一掃。敵と車両が2.8秒止まる。</p>
+        <div class="cheat">移動　↑↓←→ または WASD　／　拳 Z　蹴 X　奥義 Space</div>
+      </div>
+      <div id="result" hidden></div>
+      <div class="options">
+        <button class="primary" id="mainAction"></button>
+        <button class="secondary" id="helpAction">遊び方</button>
+        <button class="secondary" id="exitAction">タイトルへ</button>
+      </div>
+    </section>
+  </div>
+</main>
+<script src="main.js" type="module"></script>
+</body>
+</html>
