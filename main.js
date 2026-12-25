@@ -8,6 +8,7 @@ import {beats} from './beats.js?v=3'
 
 import {arts,canLink,notation,LINK_WINDOW} from './arts.js?v=4'
 import {createDojo} from './dojo.js?v=4'
+import {readStick} from './pad.js?v=5'
 
 const $=id=>document.getElementById(id)
 const app=$('cabinet'),draw=createScene($('board')),sound=new Sound()
@@ -22,7 +23,8 @@ const dirs={left:[-1,0],right:[1,0],up:[0,-1],down:[0,1]}
 const movement={ArrowUp:'up',ArrowDown:'down',ArrowLeft:'left',ArrowRight:'right',KeyW:'up',KeyS:'down',KeyA:'left',KeyD:'right'}
 const attacks={KeyZ:'punch',KeyX:'kick',Space:'burst',KeyJ:'punch',KeyK:'kick',KeyL:'burst'}
 const sticks=new Map(),buttons=new Map(),pad=$('pad')
-let tap
+const knob=$('knob'),directions=pad.querySelectorAll('button')
+let tap,flick,stickPointer=null
 const presses=[]
 const last=m=>Array.from(m.values()).at(-1)
 const touch=()=>app.classList.add('touch')
@@ -80,9 +82,15 @@ function hud(){
   $('tip').classList.toggle('danger',!!threat&&!g.shield)
   put('tip',tip)
 }
+function releaseStick(){
+  stickPointer=null
+  knob.classList.remove('dragging')
+  knob.style.transform=''
+}
 function reset(){
+  releaseStick()
   sticks.clear();buttons.clear()
-  tap=null;presses.length=0;lag=0
+  tap=flick=null;presses.length=0;lag=0
   if(city){city.nextDir=null;city.commands.length=0}
   document.querySelectorAll('.press').forEach(b=>b.classList.remove('press'))
 }
@@ -92,18 +100,20 @@ function show(m){
   $('dojo').hidden=!practice
   $('cinema').hidden=!winning
   $('winMenu').inert=true
-  const title=practice||m==='title'||m==='select'||(m==='guide'&&!fromPause)
+  const title=practice||m==='title'||m==='select'||m==='settings'||(m==='guide'&&!fromPause)
   app.dataset.screen=title?'title':m
   $('title').hidden=!title;$('play').hidden=$('controls').hidden=$('pause').hidden=title
-  const dialog=['guide','paused','result','select'].includes(m)
+  const dialog=['guide','paused','result','select','settings'].includes(m)
   $('modal').hidden=!dialog
   $('tools').hidden=dialog||m==='ending'||winning||practice
   $('shell').inert=dialog||winning||practice
   $('controls').inert=dialog||m==='ending'||winning||practice
   $('districts').hidden=m!=='select';$('brief').hidden=m!=='paused'
+  $('moveSettings').hidden=m!=='settings'&&m!=='paused'
+  $('padHint').hidden=m!=='settings'
   document.querySelector('.panel').classList.toggle('picker',m==='select')
   $('lesson').hidden=m!=='guide';$('result').hidden=m!=='result'
-  $('helpAction').hidden=m!=='paused';$('exitAction').hidden=m==='guide'||m==='select'
+  $('helpAction').hidden=m!=='paused';$('exitAction').hidden=m!=='paused'&&m!=='result'
   if(dialog){
     $('mainAction').focus({preventScroll:true})
     document.querySelector('.panel').scrollTop=0
@@ -213,7 +223,7 @@ $('continue').onclick=()=>{
   else start(city.stage+1,city.score)
 }
 $('mainAction').onclick=()=>{
-  if(mode==='select')menu()
+  if(mode==='select'||mode==='settings')menu()
   else if(mode==='paused')resume()
   else if(mode==='guide')closeGuide()
   else if(mode==='result')start(city.stage,city.base)
@@ -223,6 +233,28 @@ $('start').onclick=()=>{firstStage=0;start()}
 $('select').onclick=choose
 $('how').onclick=$('helpAction').onclick=guide
 $('pause').onclick=pause
+// A second finger doesn't generate a click while the movement thumb is down.
+$('pause').onpointerdown=e=>{
+  if(e.pointerType==='touch'&&!e.isPrimary)pause()
+}
+$('settings').onclick=()=>{
+  sound.fx('select')
+  show('settings')
+  put('eyebrow','CONTROLS');put('heading','操作設定');put('mainAction','戻る')
+}
+function setPad(type){
+  const stick=type==='stick'
+  pad.classList.toggle('stick',stick)
+  pad.setAttribute('aria-label',stick?'移動スティック':'十字キー')
+  for(const b of $('moveSettings').children)b.setAttribute('aria-pressed',b.dataset.pad===type)
+  put('padHint',stick?'スティックを上下左右に倒して移動。指を離すと止まります。':'移動したい方向のボタンを押します。長押しで連続移動できます。')
+}
+setPad(read('pad')==='dpad'?'dpad':'stick')
+for(const b of $('moveSettings').children)b.onclick=()=>{
+  setPad(b.dataset.pad)
+  write('pad',b.dataset.pad)
+  sound.fx('select')
+}
 function practice(){
   show('dojo')
   sound.track('jade')
@@ -251,10 +283,13 @@ $('full').onclick=async()=>{
   }catch{$('full').hidden=true}
 }
 function turn(id,key){
-  if(sticks.get(id)===key)return
+  if((sticks.get(id)??null)===key)return
   sticks.delete(id)
-  if(key){sticks.set(id,key);tap=dirs[key]}
-  for(const b of pad.children)b.classList.toggle('press',last(sticks)===b.dataset.d)
+  if(key){
+    sticks.set(id,key)
+    if(id!==stickPointer)tap=dirs[key]
+  }
+  for(const b of directions)b.classList.toggle('press',last(sticks)===b.dataset.d)
 }
 function action(id,key){
   if(buttons.get(id)===key)return
@@ -316,7 +351,7 @@ function keyDown(e){
   else if(k==='Escape'||k==='KeyP'){
     if(mode==='paused')resume()
     else if(mode==='guide')closeGuide()
-    else if(mode==='select')menu()
+    else if(mode==='select'||mode==='settings')menu()
   }else if(mode==='select'&&movement[k]){
     e.preventDefault()
     const list=[...$('districts').children]
@@ -327,7 +362,7 @@ function keyDown(e){
     sound.fx('select')
   }else if(k.startsWith('Arrow')&&mode!=='guide'&&mode!=='ending'){
     e.preventDefault()
-    const list=[...document.querySelectorAll(mode==='title'?'nav button':'.options button:not([hidden])')]
+    const list=[...document.querySelectorAll(mode==='title'?'nav button, #settings':'#moveSettings button, .options button')].filter(b=>b.offsetWidth)
     const i=list.indexOf(document.activeElement)
     list[i<0?0:(i+(['ArrowUp','ArrowLeft'].includes(k)?-1:1)+list.length)%list.length]?.focus()
     sound.fx('select')
@@ -349,6 +384,16 @@ addEventListener('pointerdown',e=>{
 function point(e){
   const r=pad.getBoundingClientRect()
   const x=e.clientX-r.left-r.width/2,y=e.clientY-r.top-r.height/2
+  if(pad.classList.contains('stick')){
+    if(stickPointer!==e.pointerId)return
+    const radius=r.width/2
+    const input=readStick(x/radius,y/radius,sticks.get(e.pointerId))
+    knob.style.transform=`translate(${input.x*radius}px,${input.y*radius}px)`
+    // Catch a quick flick between frames without queuing a turn after release.
+    flick=dirs[input.key]
+    turn(e.pointerId,input.key)
+    return
+  }
   const d=Math.max(Math.abs(x),Math.abs(y))
   const key=d<r.width*.095?null:Math.abs(x)>Math.abs(y)?x<0?'left':'right':y<0?'up':'down'
   turn(e.pointerId,key)
@@ -356,6 +401,11 @@ function point(e){
 pad.onpointerdown=e=>{
   e.preventDefault()
   if(mode!=='playing')return
+  if(pad.classList.contains('stick')){
+    if(stickPointer!==null)return
+    stickPointer=e.pointerId
+    knob.classList.add('dragging')
+  }
   pad.setPointerCapture(e.pointerId);point(e)
 }
 pad.onpointermove=e=>{if(mode==='playing'&&pad.hasPointerCapture(e.pointerId))point(e)}
@@ -381,7 +431,13 @@ for(const el of document.querySelectorAll('[data-act]')){
   }
 }
 for(const name of ['pointerup','pointercancel','lostpointercapture']){
-  addEventListener(name,e=>{turn(e.pointerId,null);action(e.pointerId,null)})
+  addEventListener(name,e=>{
+    if(e.pointerId===stickPointer){
+      if(e.type!=='pointerup')flick=null
+      releaseStick()
+    }
+    turn(e.pointerId,null);action(e.pointerId,null)
+  })
 }
 addEventListener('contextmenu',e=>e.preventDefault())
 addEventListener('blur',()=>{reset();pause()})
@@ -418,8 +474,8 @@ function frame(ms){
   if(mode==='playing'){
     lag+=dt
     while(lag>=STEP&&city.status==='play'){
-      city.tick(STEP,{dir:dirs[last(sticks)],tap,act:presses,held:last(buttons)})
-      lag-=STEP;tap=null;presses.length=0
+      city.tick(STEP,{dir:dirs[last(sticks)]||flick,tap,act:presses,held:last(buttons)})
+      lag-=STEP;tap=flick=null;presses.length=0
     }
     draw(city);hud()
     if(city.status!=='play'){

@@ -40,6 +40,9 @@ kbd{display:inline-block;padding:.33em .52em .28em;background:#080d25d9;border:1
 #tools{position:absolute;right:2.4cqw;top:1.7cqw;display:flex;gap:.92cqw}
 #tools button{display:grid;place-items:center;width:3.9cqw;aspect-ratio:1;border:.11cqw solid #f4d4ab96;background:#080b21da;border-radius:.4cqw}
 #tools svg{width:60%;height:60%;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;fill:none}
+#tools #settings,#cabinet:not(.touch) #moveSettings{display:none}
+.touch #title:not([hidden])~#tools #settings{display:flex;align-items:center;justify-content:center;gap:.28em;aspect-ratio:auto;width:8.2cqw;font-size:1.55cqw}
+#tools #settings svg{width:1.33em}
 .mute .on,#audio:not(.mute) .off{display:none}
 #cabinet:not([data-screen=title]) #shell{width:min(100%,165dvh)}
 #play{position:relative}
@@ -110,9 +113,15 @@ h2{font-size:clamp(23px,4.5dvh,39px);letter-spacing:.13em;color:var(--gold);line
   .keyboard-hint{display:none}
   #title:not([hidden])~#tools{top:calc(3.5cqw + env(safe-area-inset-top));right:4cqw;gap:2cqw}
   #title:not([hidden])~#tools button{width:9.5cqw;border-radius:1cqw}
+  .touch #title:not([hidden])~#tools #settings{width:18cqw;font-size:3.7cqw}
 }
 /* Keep fingers off the playfield. Wide phones place the controls in the side margins. */
 .touch .keyboard-hint,.touch .keyguide,.touch .cheat{display:none}
+#moveSettings{display:flex;gap:.65em;width:91%;margin:1em auto 0;font-size:clamp(14px,2.1dvh,18px)}
+#moveSettings button{display:flex;align-items:center;justify-content:center;gap:.5em;flex:1;height:3.1em;background:#0a1029;border:1px solid #637197;color:#bfcbe3;border-radius:.32em}
+#moveSettings svg{width:1.6em;fill:none;stroke:currentColor;stroke-width:2;stroke-linejoin:round}
+#moveSettings [aria-pressed=true]{color:var(--cyan);background:linear-gradient(#114052,#0c263e);border-color:currentColor;box-shadow:inset 0 -3px #36cabe}
+#padHint{color:#e1e9fc;font-size:clamp(13px,1.8dvh,16px);line-height:1.6;text-wrap:balance}
 .touch #pad,.touch #moves{position:relative;display:block;width:var(--pad);height:var(--pad);flex:none}
 .touch #controls{justify-content:space-between;flex:none;background:transparent;pointer-events:none}
 .touch #controls button,.touch #pad{pointer-events:auto}
@@ -124,6 +133,14 @@ h2{font-size:clamp(23px,4.5dvh,39px);letter-spacing:.13em;color:var(--gold);line
 [data-d=right]{top:33%;right:0;--angle:90deg}
 [data-d=down]{bottom:0;left:33%;--angle:180deg}
 [data-d=left]{top:33%;left:0;--angle:270deg}
+#knob{display:none}
+#pad.stick{border-radius:50%;background:radial-gradient(circle,#080c22 33%,#151d40 54%,#232e50 65%,#0a1029 66%);box-shadow:inset 0 0 0 2px #7384aa,inset 0 0 0 5px #101732,0 4px #050617}
+#pad.stick button{background:none;border:0;box-shadow:none;translate:none;color:#adbfdf}
+#pad.stick button:after{border-bottom-color:currentColor;border-width:.05em .05em .068em;border-top:0}
+#pad.stick button.press{color:var(--cyan);filter:drop-shadow(0 0 5px #32fff0)}
+#pad.stick #knob{display:block;position:absolute;inset:27%;pointer-events:none;border-radius:50%;border:2px solid #8efaf5;background:radial-gradient(circle at 40% 24%,#53d7d6,#117587 56%,#103857 85%);box-shadow:inset 0 -5px #092944,0 4px 0 #04081d,0 6px 12px #030514bf;transition:transform .09s ease-out}
+#knob:after{content:"";position:absolute;inset:14% 14% 20%;border-radius:50%;border:1px solid #9efcff88;box-shadow:inset 0 2px 4px #052c455c}
+#pad.stick #knob.dragging{transition:none;filter:brightness(1.15)}
 #moves button{width:46%;height:46%;border-radius:50%;font:calc(.234 * var(--pad))/1 Brush,serif;text-shadow:0 2px #18091e;border:2px solid #ffca7b;background:radial-gradient(circle at 40% 24%,#fa553b,#ac182f 63%,#530f37);box-shadow:inset 0 -4px #631038,0 4px #090516}
 #moves [data-act=kick]{right:0;top:21%;border-color:#9af8ff;background:radial-gradient(circle at 40% 24%,#148fac,#005478 63%,#132055);box-shadow:inset 0 -4px #0c254f,0 4px #090516}
 #moves [data-act=punch]{left:3%;bottom:4%}
@@ -172,12 +189,15 @@ h2{font-size:clamp(23px,4.5dvh,39px);letter-spacing:.13em;color:var(--gold);line
   .touch #play:not([hidden])~#tools button{width:min(5vw,11dvh)}
 }
 @media(max-height:510px) and (orientation:landscape){
+  .touch #title:not([hidden])~#tools button{width:max(36px,3.9cqw)}
+  .touch #title:not([hidden])~#tools #settings{width:5em;font-size:max(14px,1.55cqw)}
   #modal:has(#lesson:not([hidden])) .panel{width:min(94vw,830px)}
   #lesson{font-size:12px;line-height:1.4}
   #lesson p{margin:.32em 0}
   #sample{width:18%}
   .panel{padding:10px 16px}
   .options{margin-top:8px;gap:10px}
+  #moveSettings{margin-top:8px}
   h2{margin:.15em 0 .25em}
 }
 @media(prefers-reduced-motion:reduce){#embers{display:none}*{transition:none!important}}
