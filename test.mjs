@@ -2,6 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {City,fill,STEP,W,H,AREA,cell,stages} from './game.js'
 import {beats,tally} from './beats.js'
+import {readStick} from './pad.js'
 
 const dirs={U:[0,-1],R:[1,0],D:[0,1],L:[-1,0]}
 function frames(g,n,keys={}){
@@ -40,6 +41,26 @@ function checkBoard(g){
   assert.notEqual(g.board[cell(g.rin.x,g.rin.y)],3)
   assert.ok(g.energy>=0&&g.energy<=100)
 }
+
+test('stick starts outside the dead zone and stops near the centre',()=>{
+  assert.equal(readStick(.1,-.1).key,null)
+  assert.equal(readStick(0,-.2).key,'up')
+  assert.equal(readStick(0,-.17,'up').key,'up')
+  assert.equal(readStick(0,-.1,'up').key,null)
+  assert.deepEqual(readStick(0,0,'left'),{key:null,x:0,y:0})
+})
+
+test('stick keeps one axis through small diagonal changes and clamps thumb travel',()=>{
+  assert.equal(readStick(.6,.55,'down').key,'down')
+  assert.equal(readStick(.6,.4,'down').key,'right')
+  assert.equal(readStick(.55,-.6,'right').key,'right')
+  assert.equal(readStick(.4,-.6,'right').key,'up')
+  assert.equal(readStick(-.25,0,'right').key,'left')
+  const {key,x,y}=readStick(-4,3)
+  assert.equal(key,'left')
+  assert.equal(Math.hypot(x,y),.5)
+  assert.ok(Math.abs(3*x+4*y)<1e-10)
+})
 
 test('a cut keeps only the region connected to the dragon open',()=>{
   const {board}=new City()
